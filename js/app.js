@@ -14,11 +14,15 @@ const THEME_KEY = 'mgp_theme';
 function applyTheme(id) {
   document.documentElement.dataset.theme = id;
   try { localStorage.setItem(THEME_KEY, id); } catch {}
-  $$('.theme-menu button').forEach(b => b.classList.toggle('on', b.dataset.t === id));
+  $$('.theme-menu button[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === id));
 }
 function buildThemeMenu() {
-  $('#theme-menu').innerHTML = Themes.map(t => `<button data-t="${t.id}"><span class="swatch">${t.sw.map(c => `<i style="background:${c}"></i>`).join('')}</span>${esc(t.name)}</button>`).join('');
-  $$('#theme-menu button').forEach(b => b.onclick = () => { applyTheme(b.dataset.t); $('#theme-menu').classList.remove('open'); });
+  $('#theme-menu').innerHTML = Themes.map(t => `<button data-t="${t.id}"><span class="swatch">${t.sw.map(c => `<i style="background:${c}"></i>`).join('')}</span>${esc(t.name)}</button>`).join('')
+    + `<div class="menu-sep"></div><button id="pet-toggle"></button>`;
+  $$('#theme-menu button[data-t]').forEach(b => b.onclick = () => { applyTheme(b.dataset.t); $('#theme-menu').classList.remove('open'); });
+  const petLabel = () => $('#pet-toggle').innerHTML = `<span style="font-size:18px">🐰</span>兔吉：${Pet.enabled() ? '顯示中' : '已隱藏'}`;
+  $('#pet-toggle').onclick = e => { e.stopPropagation(); Pet.set(!Pet.enabled()); petLabel(); };
+  petLabel();
   $('#theme-btn').onclick = e => { e.stopPropagation(); $('#theme-menu').classList.toggle('open'); };
   document.addEventListener('click', () => $('#theme-menu').classList.remove('open'));
   applyTheme(document.documentElement.dataset.theme || 'sunny');

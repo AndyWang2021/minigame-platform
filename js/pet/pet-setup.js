@@ -1,0 +1,52 @@
+// 把兔吉放到平台上：換頁說話、點擊反應、得到點數時的反應、開關
+const Pet = (() => {
+  const KEY = 'mgp_pet';
+  let pet = null;
+
+  const Lines = {
+    click: ['嘿嘿～好癢！', '再摸一下嘛～', '今天也要加油喔！', '要不要去玩遊戲？', '兔吉最喜歡你了 ♥', '肚子餓了…想吃紅蘿蔔', '戳我幹嘛啦 >///<'],
+    fly: ['飛～起～來～！', '哇啊啊啊——！', '兔吉會飛喔！'],
+    pages: {
+      '': '歡迎回來～', games: '今天想玩哪一款？', play: '加油！兔吉幫你打氣！', news: '有新消息耶！',
+      forum: '來討論區聊天吧～', shop: '有新頭像耶，好想要～', member: '記得每日簽到喔！', admin: '管理員辛苦了～'
+    }
+  };
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+  function create() {
+    if (pet) return;
+    pet = document.createElement('tuji-pet');
+    pet.className = 'site-pet';
+    pet.setAttribute('range', 'screen');
+    pet.setAttribute('assets', 'assets/pet/');
+    pet.addEventListener('pet:click', e => pet.say(e.detail.fly ? pick(Lines.fly) : pick(Lines.click)));
+    document.body.appendChild(pet);
+    onRoute();
+  }
+  function destroy() { pet?.remove(); pet = null; }
+
+  function onRoute() {
+    if (!pet) return;
+    const page = location.hash.split('/')[1] || '';
+    pet.setAttribute('motion', page === 'play' ? 'still' : 'auto');   // 玩遊戲時乖乖待在角落
+    const line = Lines.pages[page];
+    if (line) setTimeout(() => pet?.say(line, 2600), 500);
+  }
+
+  window.addEventListener('hashchange', onRoute);
+  window.addEventListener('points:change', e => {
+    if (!pet) return;
+    const { delta, reason } = e.detail;
+    if (delta > 0) { pet.emote('love', 2200); pet.say(`+${delta} 點！好棒～`); }
+    else if (reason.startsWith('兌換')) { pet.emote('surprised', 900); pet.say('新道具！超適合你～'); }
+  });
+
+  const enabled = () => { try { return localStorage.getItem(KEY) !== 'off'; } catch { return true; } };
+  function set(on) {
+    try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch {}
+    on ? create() : destroy();
+  }
+  if (enabled()) (document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', create) : create());
+
+  return { enabled, set, get el() { return pet; } };
+})();

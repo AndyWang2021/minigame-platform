@@ -90,6 +90,7 @@ const Store = (() => {
     u.history.unshift({ time: new Date().toISOString(), delta, reason, balance: u.points });
     u.history = u.history.slice(0, 200);
     save();
+    window.dispatchEvent(new CustomEvent('points:change', { detail: { account: acct, delta, reason } }));
     return true;
   }
 

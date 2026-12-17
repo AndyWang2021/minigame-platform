@@ -66,6 +66,29 @@ python -m http.server 8000
 新增道具：在 `js/data.js` 的 `ShopItems` 加一筆，頭像框／稱號／名片背景要在 `css/style.css` 加對應 class（`.av.fr-xxx`、`.ttl.ti-xxx`、`.namecard.bg-xxx`）。
 `SeedEquip` 是範例帳號的預設裝扮，帳號自己裝備任一道具後就會改用自己的設定。
 
+## 電子寵物「兔吉」
+
+畫面底部會有兔吉散步（右上角 🎨 選單可以隱藏／顯示）。
+
+- 走走停停，會揮手、眨眼；40 秒沒互動會打瞌睡
+- 點一下：跳起來、開心瞇眼、說一句話；**1.5 秒內連點 3 下會飛起來**
+- 換頁時說對應的話；得到點數會冒愛心眼，兌換道具會驚訝
+- 玩遊戲時會乖乖待在右下角
+- 只有兔吉身體範圍可以點，不會擋到後面的按鈕
+
+檔案：`js/pet/tuji-pet.js`（元件，改寫自原始 tuji-motion.js）、`js/pet/pet-setup.js`（台詞與平台串接）、`assets/pet/*.png`（圖片）。
+台詞改 `pet-setup.js` 的 `Lines`。元件也能單獨用在其他頁面：
+
+```html
+<script src="js/pet/tuji-pet.js"></script>
+<tuji-pet assets="assets/pet/" range="screen" style="position:fixed;right:20px;bottom:4px;width:130px"></tuji-pet>
+<script>
+  const pet = document.querySelector('tuji-pet');
+  pet.say('你好！');            // 對話泡泡
+  pet.emote('love', 2000);      // happy / love / surprised / sleepy
+</script>
+```
+
 ## 點數規則
 
 | 項目 | 規則 |
@@ -88,6 +111,8 @@ js/data.js          主題、橫幅、最新消息、商城道具、討論區看
 js/store.js         帳號登入、點數、道具裝扮、討論區資料、匯出
 js/app.js           頁面：首頁 / 遊戲大廳 / 最新消息 / 討論區 / 遊戲 / 商城 / 會員中心 / 帳號管理
 js/games/*.js       各個小遊戲
+js/pet/             電子寵物兔吉
+assets/pet/         兔吉圖片
 data/accounts.csv   帳號清單
 ```
 
