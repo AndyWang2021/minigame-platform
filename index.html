@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小遊戲平台 DEMO</title>
+<link rel="stylesheet" href="css/style.css">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("mgp_theme")||"sunny"}catch(e){document.documentElement.dataset.theme="sunny"}</script>
+</head>
+<body>
+<header class="header">
+  <div class="wrap">
+    <a class="logo" href="#/"><svg class="mark" viewBox="0 0 48 32" aria-hidden="true">
+        <path class="pad-body" d="M14 3h20c6.4 0 10.6 4.6 11.6 11.2l1.2 8.3c.6 4.4-2.4 8.2-6.6 8.2-2.6 0-4.6-1.4-6-3.6l-1.8-2.9c-.7-1.1-1.6-1.6-2.8-1.6h-11.2c-1.2 0-2.1.5-2.8 1.6l-1.8 2.9c-1.4 2.2-3.4 3.6-6 3.6-4.2 0-7.2-3.8-6.6-8.2l1.2-8.3C3.4 7.6 7.6 3 14 3z"/>
+        <path class="pad-dpad" d="M12.2 10.5h3v3.6h3.6v3h-3.6v3.6h-3v-3.6H8.6v-3h3.6z"/>
+        <circle class="pad-btn" cx="34.5" cy="12.6" r="2.2"/><circle class="pad-btn alt" cx="39" cy="17" r="2.2"/>
+      </svg>MINI GAME <span class="tag">DEMO</span></a>
+    <nav class="nav" id="nav">
+      <a href="#/news" data-r="news">最新消息</a>
+      <a href="#/games" data-r="games">遊戲大廳</a>
+      <a href="#/forum" data-r="forum">討論區</a>
+      <a href="#/shop" data-r="shop">點數商城</a>
+      <a href="#/member" data-r="member">會員中心</a>
+      <a href="#/admin" data-r="admin" id="nav-admin" style="display:none">帳號管理</a>
+    </nav>
+    <div class="user-box" id="user-box"></div>
+    <div class="theme-wrap"><button class="icon-btn" id="theme-btn" title="切換主題色">🎨</button><div class="theme-menu" id="theme-menu"></div></div>
+    <button class="icon-btn menu-btn" id="menu-btn" aria-label="選單">☰</button>
+  </div>
+</header>
+
+<main class="wrap" id="view"></main>
+<a class="side-tab" href="#/member"><span>📅</span>每日簽到</a>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="links"><a href="#/news">最新消息</a><a href="#/games">遊戲大廳</a><a href="#/forum">討論區</a><a href="#/shop">點數商城</a><a href="#/member">會員中心</a></div>
+    <div>小遊戲平台 內部 DEMO・資料僅存於本機瀏覽器</div>
+  </div>
+</footer>
+
+<div class="modal-bg" id="login-modal">
+  <form class="modal" id="login-form" autocomplete="off">
+    <button type="button" class="x" id="login-close">×</button>
+    <h3>會員登入</h3>
+    <label class="field">帳號<input id="acct" required></label>
+    <label class="field">密碼<input id="pwd" type="password" required></label>
+    <div class="err" id="login-err"></div>
+    <button class="btn gold" style="width:100%">登入</button>
+    <div id="import-box" style="display:none;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)">
+      <div class="hint" style="margin:0 0 8px">讀不到 data/accounts.csv（直接雙擊開啟時會這樣），請手動選擇帳號清單：</div>
+      <input type="file" id="csv-file" accept=".csv" style="width:100%;color:var(--muted)">
+    </div>
+    <div class="hint">帳號由管理員建立，不開放註冊</div>
+  </form>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="js/data.js"></script>
+<script src="js/store.js"></script>
+<script src="js/games/memory.js"></script>
+<script src="js/games/whack.js"></script>
+<script src="js/games/snake.js"></script>
+<script src="js/games/wheel.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
