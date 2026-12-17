@@ -27,7 +27,7 @@
       root.innerHTML = `<style>
         :host{display:inline-block;width:140px;pointer-events:none;font-family:inherit}
         .mover{position:relative;will-change:transform}
-        canvas{width:100%;display:block;pointer-events:none}
+        canvas{aspect-ratio:450/590;width:100%;display:block;pointer-events:none}
         .hit{position:absolute;left:20%;right:20%;top:26%;bottom:6%;border:0;padding:0;background:none;cursor:pointer;pointer-events:auto;border-radius:45% 45% 40% 40%;touch-action:manipulation}
         .hit:focus-visible{outline:3px solid #f38200;outline-offset:2px}
         .bubble{position:absolute;bottom:80%;left:50%;transform:translateX(calc(-50% + var(--dx,0px))) scale(.85);opacity:0;transition:opacity .2s,transform .2s;
@@ -41,7 +41,37 @@
         <button class="hit" aria-label="摸摸兔吉"></button></div>`;
 
       const mover = root.querySelector('.mover'), hit = root.querySelector('.hit'), bubble = root.querySelector('.bubble');
-      const ctx = root.querySelector('canvas').getContext('2d');
+      const canvas = root.querySelector('canvas');
+      const screen = canvas.getContext('2d');
+      // 保留原始描邊，在離屏畫布繪製後逐級縮小，避免直接縮放漏取輪廓像素。
+      const layer = (w, h) => {
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        return c.getContext('2d');
+      };
+      const ctx = layer(900, 1180);
+      const halves = [layer(450, 590), layer(225, 295)];
+      function blit(target, source) {
+        target.globalCompositeOperation = 'copy';
+        target.imageSmoothingEnabled = true;
+        target.imageSmoothingQuality = 'high';
+        target.drawImage(source, 0, 0, target.canvas.width, target.canvas.height);
+      }
+      function present() {
+        const w = Math.min(900, Math.round(canvas.getBoundingClientRect().width * window.devicePixelRatio));
+        if (!w) return;
+        const h = Math.round(w * 590 / 450);
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w; canvas.height = h;
+        }
+        let source = ctx.canvas;
+        for (const half of halves) {
+          if (half.canvas.width < w) break;
+          blit(half, source);
+          source = half.canvas;
+        }
+        blit(screen, source);
+      }
       const base = (this.getAttribute('assets') || 'assets/pet/').replace(/\/?$/, '/');
       const imgs = ['tuji-body.png', 'tuji-sparkle.png'].map(n => { const i = new Image(); i.src = base + n; return i; });
       const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -220,6 +250,7 @@
         ctx.globalAlpha = m === 'sleepy' ? .25 : .57 + .43 * Math.sin(t * 4); ctx.drawImage(imgs[1], 0, 0, 405, 498); ctx.globalAlpha = 1;
         ctx.restore();
         overlay(m, t, a, ms);
+        present();
 
         // 對話泡泡：時間到收起，並避免超出畫面
         if (bubble.classList.contains('on')) {
