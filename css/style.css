@@ -44,7 +44,7 @@ button{cursor:pointer}
 /* ---------- 電子寵物 兔吉 ---------- */
 .site-pet{position:fixed;right:20px;bottom:4px;width:130px;z-index:60}
 .menu-sep{height:1px;background:var(--line);margin:6px 4px}
-@media (max-width:900px){.site-pet{width:92px;right:8px}}
+@media (max-width:900px){.site-pet{width:92px;right:8px !important}}
 
 /* ---------- 頁首 ---------- */
 .header{position:sticky;top:0;z-index:50;background:var(--header-bg);backdrop-filter:blur(8px);border-bottom:2px solid var(--line)}

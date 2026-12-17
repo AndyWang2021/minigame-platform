@@ -17,6 +17,8 @@ const Pet = (() => {
     if (pet) return;
     pet = document.createElement('tuji-pet');
     pet.className = 'site-pet';
+    // 直接寫在元素上：固定在「畫面」底部（不是頁面底部），就算 CSS 被快取成舊版也不會跑掉
+    Object.assign(pet.style, { position: 'fixed', right: '20px', bottom: '4px', zIndex: '60' });
     pet.setAttribute('range', 'screen');
     pet.setAttribute('assets', 'assets/pet/');
     pet.addEventListener('pet:click', e => pet.say(e.detail.fly ? pick(Lines.fly) : pick(Lines.click)));
