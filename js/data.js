@@ -10,6 +10,7 @@ const Themes = [
 ];
 
 const Banners = [
+  { title: '甜心消消樂 100 關上線', text: '經典三消玩法，收集星星換平台點數，全三星最多 5,000 點！', art: '🍬', bg: 'linear-gradient(120deg,#ff7ab6,#ff9a3c 60%,#ffb21e)', link: '#/play/candy', cta: '馬上玩' },
   { title: '小遊戲平台 內部 DEMO 上線', text: '登入即可遊玩，遊戲得分換成平台點數，點數可兌換討論區頭像與稱號。', art: '🎮', bg: 'linear-gradient(120deg,#ffb21e,#ff8a00 55%,#fe6a00)', link: '#/games', cta: '進入遊戲大廳' },
   { title: '討論區開張！發文送點數', text: '每天發文前 3 篇各送 10 點、回覆前 5 則各送 3 點。', art: '💬', bg: 'linear-gradient(120deg,#ffcf3f,#ffa53a 60%,#ff7a3d)', link: '#/forum', cta: '前往討論區' },
   { title: '幸運轉盤 最高 300 點', text: '每轉一次 20 點，試試今天的手氣。', art: '🎡', bg: 'linear-gradient(120deg,#ff9a3c,#f36b21 60%,#e2471f)', link: '#/play/wheel', cta: '去轉轉看' }
@@ -17,6 +18,7 @@ const Banners = [
 
 const NewsCats = { focus: '焦點新聞', event: '遊戲活動', system: '系統公告' };
 const News = [
+  { id: 8, cat: 'focus', date: '2026-12-17', title: '新遊戲「甜心消消樂」100 關上線！', body: '經典三消玩法：交換糖果湊 3 個同色就能消除，4 連、L 形、5 連會做出條紋糖果、包裝糖果和彩虹糖。\n共 5 章 100 關，目標有分數、果凍、食材、訂單四種。\n首次過關 +20 點，每多拿一顆星 +10 點，100 關全三星最多可拿 5,000 點！' },
   { id: 7, cat: 'focus', date: '2026-12-17', title: '討論區開放！商城道具可裝扮討論區頭像', body: '在點數商城兌換的頭像、頭像框、稱號、名片背景，都可以到「會員中心 → 我的裝扮」裝備，裝備後會顯示在討論區的發文與回覆。' },
   { id: 6, cat: 'event', date: '2026-12-17', title: '冬季挑戰賽：記憶翻牌最少步數排行', body: '活動期間，以最少步數完成記憶翻牌的玩家可獲得額外點數。（DEMO 內容）' },
   { id: 5, cat: 'focus', date: '2026-12-15', title: '小遊戲平台內部 DEMO 開放測試', body: '平台提供 4 款小遊戲，遊戲得分會依規則轉換成平台點數。測試期間點數儲存在各自的瀏覽器中。' },
