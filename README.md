@@ -203,17 +203,28 @@ assets/candy/       甜心消消樂美術圖素
 data/accounts.csv   帳號清單
 ```
 
+## 遊戲頁（全畫面）
+
+點進任何一款遊戲都會蓋滿整個畫面，網站頂欄和頁尾先藏起來：左上角是返回鍵，右上角是點數。
+開始畫面是大標題、玩法說明和一顆會呼吸的「開始」按鈕。按鈕和卡片都是「實心陰影＋按下會往下沉」的立體風格，顏色跟著主題走。
+遊戲大廳和首頁的推薦遊戲是大小不一的卡片牆，有封面圖的遊戲會用 2×2 大卡片。
+
+改版前的樣子保留在 git 標記 `v1-before-arcade`（和分支 `backup-v1-before-arcade`），要回去可以從 GitHub Desktop 切換。
+
 ## 新增一款遊戲
 
 1. 在 `js/games/` 新增 `xxx.js`：
 ```js
 Games.xxx = {
   id: 'xxx', name: '遊戲名稱', icon: '🎯', tags: ['new'],   // new=最新上市, hot=熱門推薦
-  bg: 'linear-gradient(135deg,#333,#666)',
+  bg: 'linear-gradient(135deg,#333,#666)',   // 全畫面遊戲的背景色，也是大廳卡片底色
   desc: '卡片上的簡介', rule: '開始畫面的規則說明',
+  // 選填：cover 大廳卡片封面圖、logo 開始畫面標題圖、cost 每次花費點數
+  //       ownBar: true 不顯示右上角的平台點數（遊戲自己有顯示時用）
   mount(stage, api) {
-    // stage：遊戲畫面容器
+    // stage：遊戲畫面容器（全畫面，左上角有返回鍵）
     // api.setHud(html)          更新上方狀態列
+    // api.setBack(fn)           改左上角返回鍵的動作（傳 null 恢復成回遊戲大廳）
     // api.finish(說明, 點數)     結束遊戲並發點數
     // api.earn(點數, 原因) / api.spend(點數, 原因)  即時加扣點
     return () => { /* 離開頁面時清除計時器 */ };

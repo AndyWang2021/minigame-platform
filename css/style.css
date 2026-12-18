@@ -495,3 +495,129 @@ canvas{max-width:100%;border-radius:14px;border:1.5px solid var(--line)}
   .slide.has-img p{font-size:13px;line-height:1.45;margin-bottom:10px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .slide.has-img .btn{padding:7px 18px;font-size:14px}
 }
+
+/* =====================================================================
+   v2：全畫面遊戲、立體按鈕、遊戲大廳卡片牆
+   （參考「實心陰影＋按下下沉」的手遊按鈕風格，顏色沿用各主題）
+   ===================================================================== */
+:root{--ink:#3a2450;--depth:rgba(120,70,0,.22)}
+[data-theme="night"]{--ink:#1b1235;--depth:rgba(0,0,0,.45)}
+
+/* ---------- 立體按鈕 ---------- */
+.btn{border-width:0;border-radius:14px;padding:10px 20px;font-weight:800;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--primary) 78%,#fff),var(--primary));
+  box-shadow:0 4px 0 color-mix(in srgb,var(--primary) 62%,#000);transform:none;transition:transform .08s,box-shadow .08s,filter .15s}
+.btn:hover{filter:brightness(1.05);transform:none}
+.btn:active{transform:translateY(4px);box-shadow:0 0 0 transparent}
+.btn.gold{border-width:0;color:var(--on-accent);
+  background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 70%,#fff),var(--accent));
+  box-shadow:0 4px 0 color-mix(in srgb,var(--accent) 55%,#7a4a00)}
+.btn.ghost{border-width:0;background:var(--surface);color:var(--text);box-shadow:inset 0 0 0 2px var(--line),0 4px 0 color-mix(in srgb,var(--line) 75%,#6b4a10)}
+.btn.ghost:active{box-shadow:inset 0 0 0 2px var(--line)}
+.btn.danger{border-width:0;background:var(--surface);color:var(--bad);box-shadow:inset 0 0 0 2px var(--bad),0 4px 0 color-mix(in srgb,var(--bad) 70%,#000)}
+.btn.danger:active{box-shadow:inset 0 0 0 2px var(--bad)}
+.btn.small{padding:6px 13px;border-radius:12px;box-shadow:0 3px 0 color-mix(in srgb,var(--primary) 62%,#000)}
+.btn.small:active{transform:translateY(3px)}
+.btn.gold.small{box-shadow:0 3px 0 color-mix(in srgb,var(--accent) 55%,#7a4a00)}
+.btn.ghost.small{box-shadow:inset 0 0 0 2px var(--line),0 3px 0 color-mix(in srgb,var(--line) 75%,#6b4a10)}
+.btn:disabled,.btn:disabled:active{box-shadow:none;transform:none}
+/* 甜心消消樂自己的按鈕用圖片框，不套用 */
+.m3 .btn.btn{border-style:solid;border-width:0 20px;background:none;box-shadow:none;border-radius:0}
+.m3 .btn.small.small{border-width:0 16px}
+.m3 .btn.btn:active{transform:translateY(2px);box-shadow:none}
+/* 卡片、面板：同樣的實心陰影 */
+.card,.panel,.game-card{border:0;box-shadow:0 5px 0 var(--depth)}
+
+/* ---------- 全畫面遊戲 ---------- */
+body.arcade-on{overflow:hidden}
+body.arcade-on .header,body.arcade-on .footer,body.arcade-on .side-tab{display:none}
+.arcade{position:fixed;inset:0;z-index:55;background:var(--gbg,#ffd02e);overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+.arcade-bar{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:8}
+.round-btn{pointer-events:auto;width:48px;height:48px;border:0;border-radius:15px;background:#fff;color:var(--ink);display:grid;place-items:center;padding:0;cursor:pointer;box-shadow:0 4px 0 rgba(20,20,60,.25);transition:transform .08s,box-shadow .08s}
+.round-btn:active{transform:translateY(4px);box-shadow:none}
+.arc-pts{display:flex;align-items:center;gap:8px;background:var(--ink);color:#fff;border-radius:15px;min-height:44px;padding:0 16px 0 10px;font-weight:900;font-size:17px;font-variant-numeric:tabular-nums;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.arc-pts[hidden]{display:none}
+.coin{display:inline-grid;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff0a0,#ffc21f 60%);box-shadow:inset 0 -2px 0 rgba(168,94,0,.35)}
+.arcade .stage{background:transparent;border:0;box-shadow:none;border-radius:0;min-height:100%;padding:calc(74px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom));justify-content:flex-start}
+.arcade .hud{background:rgba(255,255,255,.92);color:var(--ink);padding:6px 18px;border-radius:999px;box-shadow:0 4px 0 rgba(0,0,0,.15);font-size:15px}
+.arcade .hud b{color:var(--primary)}
+/* 開始畫面：大標題描邊＋說明膠囊＋會呼吸的大按鈕 */
+.arcade .start-screen{display:flex;flex-direction:column;align-items:center;gap:14px;margin:auto;max-width:560px;padding:10px 6px 30px}
+.arcade .start-screen .ico{font-size:92px;line-height:1;filter:drop-shadow(0 8px 0 rgba(0,0,0,.12))}
+.arc-title{margin:0;color:#fff;font-size:clamp(40px,11vw,64px);font-weight:900;line-height:1.1;-webkit-text-stroke:12px var(--ink);paint-order:stroke fill;letter-spacing:2px}
+.arc-logo{width:min(440px,86vw);height:auto;filter:drop-shadow(0 6px 10px rgba(80,0,40,.25))}
+.arcade .start-screen .rule{background:rgba(45,27,78,.86);color:#fff;border-radius:16px;padding:10px 16px;font-weight:700;font-size:14.5px;line-height:1.65;margin:4px 0 0;text-align:left}
+.arc-sum{background:rgba(255,255,255,.92);color:var(--ink);border-radius:14px;padding:8px 16px;font-weight:800;margin:0}
+.arc-earn{margin:0;font-size:34px;font-weight:900;color:#fff;-webkit-text-stroke:8px var(--ink);paint-order:stroke fill}
+.play-btn{border:0;cursor:pointer;min-width:210px;min-height:72px;margin-top:10px;border-radius:24px;font-size:30px;font-weight:900;letter-spacing:4px;color:#4a2500;
+  background:linear-gradient(180deg,#ffdd4a,#ffb800);box-shadow:0 7px 0 #c77a00;animation:arc-breathe 1.1s ease-in-out infinite alternate;font-family:inherit}
+.play-btn:active{transform:translateY(7px);box-shadow:none;animation:none}
+@keyframes arc-breathe{from{transform:scale(1)}to{transform:scale(1.05)}}
+@media (prefers-reduced-motion:reduce){.play-btn{animation:none}}
+.login-modal,.modal-bg{z-index:120}
+
+/* ---------- 遊戲大廳：大小不一的卡片牆 ---------- */
+.tile-wall{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;grid-auto-flow:dense}
+.tile{position:relative;display:block;aspect-ratio:1/1;border-radius:22px;overflow:hidden;background:var(--tbg);box-shadow:0 5px 0 var(--depth);transition:transform .16s cubic-bezier(.3,1.6,.5,1)}
+.tile.big{grid-column:span 2;grid-row:span 2;border-radius:28px}
+.tile .tile-art{position:absolute;inset:0;display:grid;place-items:center;font-size:64px;background-size:cover;background-position:center;transition:transform .3s}
+.tile.big .tile-art{font-size:120px}
+.tile .tile-name{position:absolute;left:0;right:0;bottom:0;padding:30px 10px 10px;text-align:center;color:#fff;font-weight:900;font-size:17px;line-height:1.2;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(25,10,45,.78))}
+.tile.big .tile-name{padding:50px 14px 16px;font-size:28px}
+.tile .tile-name small{display:block;font-size:12.5px;font-weight:700;opacity:.9;margin-top:3px}
+.tile.big .tile-name small{font-size:15px}
+.tile .tile-tag{position:absolute;top:9px;left:9px;background:var(--accent);color:var(--on-accent);border-radius:10px;padding:2px 9px;font-size:12.5px;font-weight:900}
+.tile .tile-pts{position:absolute;top:9px;right:9px;background:#fff;color:#b81f3c;border-radius:10px;padding:2px 8px;font-size:13px;font-weight:900}
+.tile:active{transform:scale(.95)}
+@media (hover:hover){.tile:hover{transform:scale(1.035);z-index:1}.tile:hover .tile-art{transform:scale(1.06)}}
+.tile.soon{background:var(--surface2);box-shadow:inset 0 0 0 2px dashed var(--line);border:2px dashed var(--line);display:grid;place-items:center;color:var(--muted);font-weight:800;text-align:center}
+.tile.soon span{font-size:40px;display:block;opacity:.5}
+@media (min-width:700px){.tile-wall{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}}
+@media (min-width:1000px){.tile-wall{grid-template-columns:repeat(6,minmax(0,1fr))}}
+
+/* ---------- 甜心消消樂：全畫面精簡介面 ---------- */
+.arcade .stage.m3-stage{padding-left:8px;padding-right:8px}
+.arcade .m3{max-width:none;min-height:0}
+.arcade .m3-map{max-height:none;overflow:visible}
+.m3-corner{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px;display:flex;gap:8px;z-index:9}
+.m3-rsnd .tx{display:none}
+.m3-rsnd .ic{font-size:21px;line-height:1}
+.m3-rsnd.off{opacity:.55}
+.m3-game{display:flex;flex-direction:column;align-items:center}
+.m3-head{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:-66px;width:100%;max-width:620px}
+.m3-bigscore{min-height:48px;display:grid;place-items:center;color:#fff;font-size:clamp(32px,8vw,46px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums;
+  -webkit-text-stroke:9px var(--ink);paint-order:stroke fill;letter-spacing:1px}
+.m3-strip{display:flex;align-items:center;gap:8px;width:100%;justify-content:center;flex-wrap:wrap}
+.m3-pill{background:var(--ink);color:#fff;border-radius:12px;padding:3px 12px;font-size:14px;font-weight:800;white-space:nowrap;box-shadow:0 3px 0 rgba(0,0,0,.2)}
+.m3-pill b{color:#ffd23f;font-size:19px;margin:0 2px}
+.m3-pill.m3-moves{text-align:left}
+.m3-pill.m3-moves.low{background:#c8224a}
+.m3-pill.m3-moves.low b{color:#fff;animation:m3pulse 1s infinite}
+.m3-strip .m3-bar{flex:1 1 200px;max-width:300px;margin-top:0}
+.m3-head .m3-goals{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.92);border-radius:14px;padding:4px 14px;border:0;border-image:none;box-shadow:0 3px 0 rgba(0,0,0,.14);min-height:38px}
+.m3-head .m3-goals small{font-size:12px;color:#8a5a6a;font-weight:800}
+.m3-head .m3-goals b{font-size:18px}
+.m3-game .m3-boardwrap{margin-top:10px}
+.m3-tools{gap:12px;margin-top:12px}
+.m3-tool{position:relative;width:60px;height:60px;padding:0;border-radius:18px;border:0;background:#fff;display:grid;place-items:center;box-shadow:0 5px 0 rgba(120,40,70,.28);animation:none}
+.m3-tool .ic img{width:40px;height:40px}
+.m3-tool small{position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:8px;padding:0 7px;font-size:11.5px;line-height:18px;white-space:nowrap}
+.m3-tool b{display:none}
+.m3-tool:active{transform:translateY(5px);box-shadow:none}
+.m3-tool.on{background:#ffe3ee;box-shadow:0 0 0 3px #ff5a93,0 5px 0 rgba(120,40,70,.28);animation:m3wiggle .6s ease-in-out infinite alternate}
+.m3-mypts{display:flex;align-items:center;gap:6px;background:var(--ink);color:#fff;border-radius:14px;padding:6px 14px 6px 8px;font-size:16px;box-shadow:0 4px 0 rgba(0,0,0,.22)}
+.m3-mypts b{color:#fff}
+.m3-game .m3-goalline{background:rgba(45,27,78,.82);color:#fff;font-weight:700;margin-top:16px}
+.m3-game .m3-goalline.tool{background:#c8224a;color:#fff}
+@media (max-width:600px){
+  .m3-head{margin-top:-64px}
+  .m3-bigscore{padding:0 112px 0 56px}
+  .m3-pill{font-size:12.5px;padding:2px 9px}.m3-pill b{font-size:16px}
+  .m3-strip .m3-bar{flex-basis:120px}
+  .m3-tool{width:52px;height:52px}.m3-tool .ic img{width:34px;height:34px}
+}
+@media (min-width:1000px){
+  .arcade .m3-wide .m3-chapters{max-height:none;overflow:visible}
+  .arcade .m3-wide .m3-side{top:10px}
+}
+.arcade .m3-overlay{position:fixed;border-radius:0;z-index:20}

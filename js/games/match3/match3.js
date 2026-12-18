@@ -13,9 +13,12 @@
   // 音樂、音效各一個開關（地圖頁和遊戲中右上角）
   const sndLabel = () => `<span class="ic">${Match3Sfx.isOn() ? '🔊' : '🔇'}</span><span class="tx">音效</span>`;
   const musLabel = () => `<span class="ic">${Match3Sfx.musicOn() ? '🎵' : '🚫'}</span><span class="tx">音樂</span>`;
-  const soundBtn = () => typeof Match3Sfx === 'undefined' ? '' :
-    (Match3Sfx.hasMusic() ? `<button class="btn ghost small m3-snd ${Match3Sfx.musicOn() ? '' : 'off'}" data-a="mus" title="背景音樂開關">${musLabel()}</button>` : '') +
-    `<button class="btn ghost small m3-snd ${Match3Sfx.isOn() ? '' : 'off'}" data-a="snd" title="音效開關">${sndLabel()}</button>`;
+  // round = 全畫面遊戲角落用的白色圓角方鈕（只有圖示）
+  const soundBtn = (round = false) => typeof Match3Sfx === 'undefined' ? '' : (() => {
+    const cls = round ? 'round-btn m3-snd m3-rsnd' : 'btn ghost small m3-snd';
+    return (Match3Sfx.hasMusic() ? `<button class="${cls} ${Match3Sfx.musicOn() ? '' : 'off'}" data-a="mus" title="背景音樂開關" aria-label="背景音樂開關">${musLabel()}</button>` : '') +
+      `<button class="${cls} ${Match3Sfx.isOn() ? '' : 'off'}" data-a="snd" title="音效開關" aria-label="音效開關">${sndLabel()}</button>`;
+  })();
   const bindSound = el => {
     const b = el.querySelector('[data-a=snd]'), m = el.querySelector('[data-a=mus]');
     if (b) b.onclick = () => { Match3Sfx.toggle(); b.innerHTML = sndLabel(); b.classList.toggle('off', !Match3Sfx.isOn()); sfx('click'); };
@@ -224,6 +227,7 @@
     /* ---------- 關卡地圖 ---------- */
     function showMap(focus) {
       game?.destroy(); game = null;
+      api.setBack?.(null);                           // 地圖頁的返回鍵回遊戲大廳
       const P = loadProgress();
       const total = Object.values(P.stars).reduce((a, b) => a + b, 0);
       const maxOpen = isAdmin() ? 100 : Math.min(100, P.max);
@@ -335,25 +339,24 @@
       window.addEventListener('pagehide', onHide);
       root.innerHTML = `
         <div class="m3-game">
-          <div class="m3-top">
-            <button class="btn ghost small" data-a="map">‹ 地圖</button>
-            <div class="m3-lv">第 ${n} 關</div>
-            <span class="m3-topr">${soundBtn()}<button class="btn ghost small" data-a="retry">↻ 重來</button></span>
-          </div>
-          <div class="m3-hud">
-            <div class="m3-box m3-moves"><small>步數</small><b id="m3-moves">${eng.movesLeft}</b></div>
-            <div class="m3-box m3-score"><small>分數</small><b id="m3-score">0</b>
-              <div class="m3-bar"><div class="m3-fill" id="m3-fill"></div>${L.stars.map((s, k) => `<i class="m3-star" style="left:${Math.min(96, s / L.stars[2] * 100)}%" data-k="${k}"></i>`).join('')}</div></div>
-            <div class="m3-box m3-goals" id="m3-goals"></div>
+          <div class="m3-corner">${soundBtn(true)}<button class="round-btn" data-a="retry" title="重來這一關" aria-label="重來"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg></button></div>
+          <div class="m3-head">
+            <div class="m3-bigscore" id="m3-score">0</div>
+            <div class="m3-strip">
+              <span class="m3-pill">第 ${n} 關</span>
+              <span class="m3-pill m3-moves">剩 <b id="m3-moves">${eng.movesLeft}</b> 步</span>
+              <div class="m3-bar"><div class="m3-fill" id="m3-fill"></div>${L.stars.map((s, k) => `<i class="m3-star" style="left:${Math.min(96, s / L.stars[2] * 100)}%" data-k="${k}"></i>`).join('')}</div>
+            </div>
+            <div class="m3-goals" id="m3-goals"></div>
           </div>
           <div class="m3-boardwrap"><canvas class="m3-canvas"></canvas><div class="m3-banner" id="m3-banner"></div></div>
           <div class="m3-tools">
-            ${['hammer', 'swap'].map(k => `<button class="m3-tool" data-t="${k}" type="button" title="${BOOST[k].tip}"><span class="ic">${boostIcon(k)}</span><b>${BOOST[k].short}</b><small>${BOOST[k].price} 點</small></button>`).join('')}
-            <span class="m3-mypts">你的點數 <b id="m3-pts">${myPoints().toLocaleString()}</b></span>
+            ${['hammer', 'swap'].map(k => `<button class="m3-tool" data-t="${k}" type="button" title="${BOOST[k].tip}" aria-label="${BOOST[k].name}"><span class="ic">${boostIcon(k)}</span><small>${BOOST[k].price}</small></button>`).join('')}
+            <span class="m3-mypts"><i class="coin"></i><b id="m3-pts">${myPoints().toLocaleString()}</b></span>
           </div>
           <p class="m3-goalline" id="m3-goalline">${goalText(L)}</p>
         </div>`;
-      root.querySelector('[data-a=map]').onclick = () => showMap(n);
+      api.setBack?.(() => showMap(n));               // 左上角返回鍵：遊戲中回地圖
       root.querySelector('[data-a=retry]').onclick = () => { if (!busy || eng.over) startLevel(n); };
       bindSound(root);
       /* 道具列 */
@@ -397,13 +400,12 @@
       const wrap = root.querySelector('.m3-boardwrap');
       let S = 48, padB = 0, dpr = 1;
       function layout() {
-        const avail = Math.min(wrap.clientWidth || 520, 560);
+        const avail = Math.min((root.clientWidth || 520) - 44, 600);   // 扣掉盤面外框
         // 高度也要塞得下：扣掉頁首、上方列、HUD、盤面框和下方說明
-        const top = root.querySelector('.m3-top'), hudEl = root.querySelector('.m3-hud');
-        const tools = root.querySelector('.m3-tools');
-        const fixed = 70 + (top ? top.offsetHeight : 50) + (hudEl ? hudEl.offsetHeight : 90) + (tools ? tools.offsetHeight + 10 : 0) + 110;
+        const head = root.querySelector('.m3-head'), tools = root.querySelector('.m3-tools'), line = root.querySelector('.m3-goalline');
+        const fixed = 74 + (head ? head.offsetHeight : 120) + (tools ? tools.offsetHeight : 60) + (line ? line.offsetHeight : 30) + 70;
         const availH = (window.innerHeight || 900) - fixed;
-        S = Math.max(30, Math.min(62, Math.floor(avail / eng.C), Math.floor(availH / (eng.R + .4))));
+        S = Math.max(30, Math.min(66, Math.floor(avail / eng.C), Math.floor(availH / (eng.R + .4))));
         padB = eng.ingTotal ? Math.round(S * .35) : 4;
         dpr = Math.min(2, devicePixelRatio || 1);
         cv.width = eng.C * S * dpr; cv.height = (eng.R * S + padB) * dpr;
@@ -412,8 +414,7 @@
       }
       layout();
       // 開始時把遊戲區捲到頁首下方，整個盤面一次看得到
-      const gy = root.getBoundingClientRect().top + window.scrollY - 74;
-      if (Math.abs(window.scrollY - gy) > 4) window.scrollTo({ top: Math.max(0, gy) });
+      root.closest('.arcade')?.scrollTo({ top: 0 });
       const onResize = () => layout();
       window.addEventListener('resize', onResize);
 
@@ -834,6 +835,7 @@
 
   Games.candy = {
     id: 'candy', name: '甜心消消樂', icon: '🍬', tags: ['new', 'hot'], cover: 'assets/candy/brand/cover_candy.jpg', ownTitle: true,
+    logo: 'assets/candy/brand/logo_title.png', ownBar: true,     // 開始畫面用標題圖；右上角不顯示平台點數（遊戲裡自己有）
     bg: 'linear-gradient(135deg,#ff7ab6,#ffb21e)',
     desc: '100 關三消冒險，收集星星換平台點數！',
     rule: '交換相鄰糖果，湊成 3 個以上同色就能消除。4 連做出條紋糖果、L/T 形做出包裝糖果、5 連做出彩虹糖，特殊糖果互換還有組合技。每關目標不同（分數、果凍、食材、訂單），在步數內完成就過關。首次過關 +20 點，每多一顆星 +10 點。',

@@ -63,6 +63,7 @@ function nameCard(acct, opts = {}) {
     <div><div class="nm">${esc(acct)} ${titleBadge(acct, e)}</div>
     <div class="sub">${opts.sub ?? `發文 ${st.posts}・回覆 ${st.replies}`}</div></div></div>`;
 }
+const ICON_BACK = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
 function gameCard(g) {
   const tag = g.tags.includes('new') ? '最新上市' : '熱門推薦';
   return `<a class="game-card" href="#/play/${g.id}">
@@ -70,6 +71,15 @@ function gameCard(g) {
     <div class="body"><h4>${esc(g.name)}</h4><p>${esc(g.desc)}</p>
     <div class="meta"><span>${g.cost ? `每次 ${g.cost} 點` : '免費遊玩'}</span><span>開始 ▸</span></div></div></a>`;
 }
+// 卡片牆用的遊戲卡：有封面圖的用圖，沒有的用漸層＋圖示；big = 佔 2×2
+function gameTile(g, big = false) {
+  const tag = g.tags.includes('new') ? '最新上市' : '熱門推薦';
+  return `<a class="tile ${big ? 'big' : ''}" href="#/play/${g.id}" style="--tbg:${g.bg}">
+    <div class="tile-art" style="${g.cover ? `background-image:url(${g.cover})` : ''}">${g.cover ? '' : g.icon}</div>
+    <span class="tile-tag">${tag}</span>${g.cost ? `<span class="tile-pts">${g.cost} 點</span>` : ''}
+    <div class="tile-name">${esc(g.name)}${big ? `<small>${esc(g.desc)}</small>` : ''}</div></a>`;
+}
+const soonTile = () => `<div class="tile soon"><div><span>🎮</span>更多遊戲<br><small>敬請期待</small></div></div>`;
 const soonCard = () => `<div class="game-card soon"><div class="cover">🎮</div><div class="body"><h4>更多遊戲</h4><p>敬請期待</p></div></div>`;
 const newsRow = n => `<a class="news-item" href="#/news/${n.id}"><span class="tag ${n.cat}">${NewsCats[n.cat]}</span>
   <span class="t">${esc(n.title)}</span><span class="d">${n.date}</span></a>`;
@@ -125,7 +135,7 @@ const pages = {
         <div class="dots">${Banners.map((_, i) => `<i data-i="${i}" class="${i ? '' : 'on'}"></i>`).join('')}</div>
       </div>
       <section class="section">${sectionHead('Recommended Games', '推薦遊戲', '#/games', '查看所有遊戲')}
-        <div class="grid">${games.slice(0, 4).map(gameCard).join('')}${games.length < 4 ? soonCard().repeat(4 - games.length) : ''}</div></section>
+        <div class="tile-wall">${games.slice(0, 5).map((g, i) => gameTile(g, i === 0 && !!g.cover)).join('')}</div></section>
       <section class="section">${sectionHead('Latest News', '最新消息', '#/news', '更多消息')}
         <div class="list">${News.slice(0, 5).map(newsRow).join('')}</div></section>
       <section class="section">${sectionHead('Hot Topics', '熱門討論', '#/forum', '前往討論區')}
@@ -145,10 +155,10 @@ const pages = {
     const tabs = { all: 'ALL', new: '最新上市', hot: '熱門推薦' };
     view().innerHTML = `<section class="section">${sectionHead('Game Lobby', '遊戲大廳')}
       <div class="tabs">${Object.entries(tabs).map(([k, v], i) => `<button data-k="${k}" class="${i ? '' : 'on'}">${v}</button>`).join('')}</div>
-      <div class="grid" id="lobby"></div></section>`;
+      <div class="tile-wall" id="lobby"></div></section>`;
     const show = k => {
-      const list = Object.values(Games).filter(g => k === 'all' || g.tags.includes(k));
-      $('#lobby').innerHTML = list.map(gameCard).join('') + (k === 'all' ? soonCard().repeat(SOON) : '');
+      const list = Object.values(Games).filter(g => k === 'all' || g.tags.includes(k)).sort((a, b) => (b.cover ? 1 : 0) - (a.cover ? 1 : 0));
+      $('#lobby').innerHTML = list.map((g, i) => gameTile(g, i === 0 && !!g.cover)).join('') + (k === 'all' ? soonTile().repeat(SOON) : '');
       $$('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
     };
     $$('.tabs button').forEach(b => b.onclick = () => show(b.dataset.k));
@@ -284,16 +294,23 @@ const pages = {
   play(id) {
     const g = Games[id];
     if (!g) return pages.notfound();
-    // 上方只留一行小字導覽；遊戲自己有標題圖的（ownTitle）就不再重複顯示遊戲名稱
-    view().innerHTML = `<nav class="play-crumb"><a href="#/games">‹ 遊戲大廳</a>${g.ownTitle ? '' : `<span class="sep">／</span><b>${g.icon} ${esc(g.name)}</b>`}</nav>
-      <div class="stage" id="stage"></div>`;
+    // 全畫面遊戲：蓋滿整個視窗，網站頂欄／頁尾先藏起來；左上角返回、右上角點數
+    document.body.classList.add('arcade-on');
+    view().innerHTML = `<div class="arcade" data-game="${g.id}" style="--gbg:${g.bg}">
+      <div class="arcade-bar"><button class="round-btn" id="arcBack" title="返回遊戲大廳" aria-label="返回">${ICON_BACK}</button>
+        <span class="arc-pts" id="arcPts"></span></div>
+      <div class="stage" id="stage"></div></div>`;
     const stage = $('#stage');
-    let stop = null;
+    let stop = null, backFn = null;
+    $('#arcBack').onclick = () => { if (backFn) backFn(); else location.hash = '#/games'; };
+    const showPts = () => { const el = $('#arcPts'); if (!el) return; const u = Store.current(); el.innerHTML = u ? `<i class="coin"></i>${u.points.toLocaleString()}` : ''; el.hidden = !u || !!g.ownBar; };
+    window.addEventListener('points:change', showPts); showPts();
     const startScreen = (result) => {
-      stop?.(); stop = null;
-      stage.innerHTML = `<div class="start-screen">${result || `<div class="ico">${g.icon}</div><h2>${esc(g.name)}</h2>`}
+      stop?.(); stop = null; backFn = null;
+      const title = g.logo ? `<img class="arc-logo" src="${g.logo}" alt="${esc(g.name)}">` : `<div class="ico">${g.icon}</div><h1 class="arc-title">${esc(g.name)}</h1>`;
+      stage.innerHTML = `<div class="start-screen">${result || title}
         <p class="rule">${esc(g.rule)}</p>
-        <button class="btn gold" id="go">${result ? '再玩一次' : '開始遊戲'}</button></div>`;
+        <button class="play-btn" id="go">${result ? '再玩一次' : '開始'}</button></div>`;
       $('#go').onclick = () => {
         if (!requireLogin(() => location.hash === `#/play/${id}` && $('#go')?.click())) return;
         stage.innerHTML = '<div class="hud" id="hud"></div>';
@@ -303,6 +320,8 @@ const pages = {
     };
     const api = {
       setHud: html => { const h = $('#hud'); if (h) h.innerHTML = html; },
+      // 遊戲可以改左上角返回鍵要做什麼（例如回關卡地圖）；傳 null 恢復成回遊戲大廳
+      setBack: fn => { backFn = fn || null; },
       earn: (p, reason) => Store.addPoints(p, reason || `${g.name} 獲得`),
       spend: (p, reason) => {
         if (Store.addPoints(-p, reason || `${g.name} 消耗`)) return true;
@@ -311,12 +330,12 @@ const pages = {
       toast,
       finish: (summary, points) => {
         if (points > 0) Store.addPoints(points, `${g.name}：${summary}`);
-        setTimeout(() => startScreen(`<div class="ico">🏆</div><h2>遊戲結束</h2>
-          <p>${esc(summary)}</p><p style="font-size:24px;font-weight:900;color:var(--primary)">+${points} 點</p>`), 400);
+        setTimeout(() => startScreen(`<div class="ico">🏆</div><h1 class="arc-title">遊戲結束</h1>
+          <p class="arc-sum">${esc(summary)}</p><p class="arc-earn">+${points} 點</p>`), 400);
       }
     };
     startScreen();
-    return () => stop?.();
+    return () => { stop?.(); document.body.classList.remove('arcade-on'); window.removeEventListener('points:change', showPts); };
   },
 
   shop() {
