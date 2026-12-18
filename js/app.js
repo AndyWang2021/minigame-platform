@@ -119,7 +119,7 @@ const pages = {
     const hot = Forum.list('all', 'hot').slice(0, 4);
     view().innerHTML = `
       <div class="carousel">
-        ${Banners.map((b, i) => `<div class="slide ${i ? '' : 'on'}" style="background:${b.image ? `url(${b.image}) center right/cover, ` : ''}${b.bg}">
+        ${Banners.map((b, i) => `<div class="slide ${i ? '' : 'on'} ${b.image ? 'has-img' : ''}" style="background:${b.image ? `url(${b.image}) center right/cover, ` : ''}${b.bg}">
           <div><h2>${esc(b.title)}</h2><p>${esc(b.text)}</p><a class="btn gold" href="${b.link}">${b.cta}</a></div>
           ${b.image ? '' : `<div class="art">${b.art}</div>`}</div>`).join('')}
         <div class="dots">${Banners.map((_, i) => `<i data-i="${i}" class="${i ? '' : 'on'}"></i>`).join('')}</div>
