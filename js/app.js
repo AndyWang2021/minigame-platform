@@ -391,7 +391,7 @@ const pages = {
       <div class="panel" style="overflow-x:auto"><table><tr><th>帳號</th><th>身分</th><th>初始點數</th><th>目前點數</th><th>遊玩次數</th><th>發文/回覆</th><th>最後異動</th></tr>
         ${users.map(x => { const st = Forum.statsOf(x.account); return `<tr><td>${avatar(x.account, 28)} ${esc(x.account)}</td><td>${x.role}</td><td>${fmt(x.initPoints)}</td>
         <td style="color:var(--primary);font-weight:800">${fmt(x.points)}</td><td>${x.plays}</td><td>${st.posts} / ${st.replies}</td>
-        <td>${x.lastActive ? new Date(x.lastActive).toLocaleString('zh-TW', { hour12: false }) : '-'}</td></tr>`; }).join('')}</table></div></section>`;
+        <td>${x.lastActive ? new Date(x.lastActive).toLocaleString('zh-TW', { hour12: false }) : '-'}</td></tr>`; }).join('')}</table></div></section>${m3StatsHTML()}`;
     $('#ex1').onclick = () => download('accounts.csv', Store.exportCSV());
     $('#ex2').onclick = () => download('points_history.csv', Store.exportHistoryCSV());
     $('#ex3').onclick = () => download('forum_posts.csv', Forum.exportCSV());
@@ -402,11 +402,31 @@ const pages = {
       Store.addPoints(d, '管理員調整', acct) ? toast('已調整') : toast('點數不足，無法扣點'); route();
     };
     $('#rst').onclick = () => { if (confirm('確定把所有帳號的點數、道具重置回初始狀態？')) { Store.resetAll(); toast('已重置'); route(); } };
+    if (typeof Match3PlayLog !== 'undefined') {
+      $('#m3s1').onclick = () => download('candy_level_summary.csv', Match3PlayLog.summaryCSV());
+      $('#m3s2').onclick = () => download('candy_play_log.csv', Match3PlayLog.rawCSV());
+      $('#m3s3').onclick = () => { if (confirm('確定清除這台電腦上所有甜心消消樂試玩紀錄？')) { Match3PlayLog.clear(); toast('已清除試玩紀錄'); route(); } };
+    }
     $('#rstf').onclick = () => { if (confirm('確定清除所有新文章，回到預設範例文章？')) { Forum.reset(); toast('討論區已重置'); route(); } };
   },
 
   notfound() { view().innerHTML = `<div class="empty" style="padding:80px 0"><h2>找不到頁面</h2><a class="btn" href="#/">回首頁</a></div>`; }
 };
+
+/* ---------- 甜心消消樂試玩紀錄（帳號管理頁） ---------- */
+function m3StatsHTML() {
+  if (typeof Match3PlayLog === 'undefined') return '';
+  const rows = Match3PlayLog.summary(), total = rows.reduce((a, r) => a + r.plays, 0);
+  const rate = r => r.winRate == null ? '-' : `<span class="m3rate ${r.winRate < 40 ? 'bad' : r.winRate < 60 ? 'mid' : 'ok'}">${r.winRate}%</span>`;
+  return `<section class="section">${sectionHead('Playtest', '甜心消消樂試玩紀錄')}
+    <p style="color:var(--muted);margin-top:-6px">每玩一局記一筆，存在這台電腦的瀏覽器裡。找同事試玩時，請在同一台電腦玩，或各自匯出後再合併。
+    過關率低於 40% 標紅、低於 60% 標黃，可以優先檢查那幾關。目前共 ${fmt(total)} 局。</p>
+    <div class="toolbar"><button class="btn" id="m3s1">匯出關卡統計 CSV</button><button class="btn ghost" id="m3s2">匯出每局明細 CSV</button><button class="btn danger" id="m3s3">清除試玩紀錄</button></div>
+    <div class="panel" style="overflow-x:auto">${rows.length ? `<table><tr><th>關卡</th><th>目標</th><th>步數</th><th>玩家</th><th>局數</th><th>過關／失敗／離開</th><th>過關率</th><th>過關時剩餘步數</th><th>失敗時目標完成</th><th>平均每局</th><th>★／★★／★★★</th></tr>
+      ${rows.map(r => `<tr><td><b>${r.lv}</b></td><td>${r.goal}</td><td>${r.moves}</td><td>${r.players}</td><td>${r.plays}</td><td>${r.win}／${r.lose}／${r.quit}</td><td>${rate(r)}</td>
+      <td>${r.avgLeft ?? '-'}</td><td>${r.loseDone == null ? '-' : r.loseDone + '%'}</td><td>${r.avgSec} 秒</td><td>${r.stars.join('／')}</td></tr>`).join('')}</table>`
+      : '<div class="empty" style="padding:24px 0">還沒有人玩過甜心消消樂。</div>'}</div></section>`;
+}
 
 /* ---------- 商城卡片 ---------- */
 function itemPreview(it) {

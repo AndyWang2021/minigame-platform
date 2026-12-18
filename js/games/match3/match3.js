@@ -9,6 +9,9 @@
     { base: '#a55cff', light: '#dcc2ff', dark: '#6f2bc7', name: '紫' }       // 菱形
   ];
   const CHAPTERS = ['草莓小鎮', '檸檬海灘', '薄荷森林', '藍莓湖畔', '葡萄城堡'];
+  const sfx = (name, arg) => { if (typeof Match3Sfx !== 'undefined') Match3Sfx.play(name, arg); };
+  const soundBtn = () => typeof Match3Sfx === 'undefined' ? '' : `<button class="btn ghost small m3-snd" data-a="snd" title="音效開關">${Match3Sfx.isOn() ? '🔊' : '🔇'}</button>`;
+  const bindSound = el => { const b = el.querySelector('[data-a=snd]'); if (b) b.onclick = () => { Match3Sfx.toggle(); b.textContent = Match3Sfx.isOn() ? '🔊' : '🔇'; sfx('click'); }; };
   const CHEERS = [null, null, null, '讚！', '超讚！', '太神了！', '無敵！'];
   /* 鼓勵字樣圖片（assets/candy/text/）；圖片讀不到就改顯示文字 */
   const TEXT_ART = { '讚！': 'txt_good', '超讚！': 'txt_great', '太神了！': 'txt_amazing', '無敵！': 'txt_unstoppable', '甜蜜狂歡！': 'txt_sugar_rush', '洗牌！': 'txt_shuffle' };
@@ -202,7 +205,7 @@
       const total = Object.values(P.stars).reduce((a, b) => a + b, 0);
       const maxOpen = isAdmin() ? 100 : Math.min(100, P.max);
       setStageBg(null);
-      let html = `<div class="m3-maphead"><h2>🍬 甜心消消樂</h2><div class="m3-total"><span class="m3-star on"></span>${total} / 300</div></div>`;
+      let html = `<div class="m3-maphead"><h2>🍬 甜心消消樂</h2><div class="m3-headr">${soundBtn()}<div class="m3-total"><span class="m3-star on"></span>${total} / 300</div></div></div>`;
       if (isAdmin()) html += `<p class="m3-note">管理員帳號：所有關卡已解鎖</p>`;
       for (let ch = 0; ch < 5; ch++) {
         html += `<div class="m3-chapter m3-ch${ch + 1}" style="background-image:url(${artURL(`map/map_bg_ch${ch + 1}.jpg`)})"><div class="m3-chname">第 ${ch + 1} 章・${CHAPTERS[ch]}<span>${ch * 20 + 1}–${ch * 20 + 20} 關</span></div><div class="m3-path">`;
@@ -215,7 +218,8 @@
         html += `</div></div>`;
       }
       root.innerHTML = `<div class="m3-map">${html}</div>`;
-      root.querySelectorAll('.m3-node:not(.locked)').forEach(b => b.onclick = () => showIntro(+b.dataset.n));
+      bindSound(root);
+      root.querySelectorAll('.m3-node:not(.locked)').forEach(b => b.onclick = () => { sfx('click'); showIntro(+b.dataset.n); });
       requestAnimationFrame(drawPaths);
       const target = root.querySelector(`[data-n="${focus || Math.min(P.max, 100)}"]`);
       target?.scrollIntoView({ block: 'center' });
@@ -275,12 +279,17 @@
       const L = Match3Levels[n - 1];
       const eng = new Match3(L);
       setStageBg(Math.ceil(n / 20));
+      // 試玩紀錄：結算時記過關／失敗；玩到一半離開（回地圖、重來、換頁、關分頁）記中途離開
+      const startedAt = Date.now(); let logged = false, leftAtWin = null;
+      const logPlay = r => { if (logged || typeof Match3PlayLog === 'undefined') return; if (r === 'quit' && (eng.over || !eng.movesUsed)) return; logged = true; Match3PlayLog.record(Store.current()?.account, n, eng, r, startedAt, leftAtWin); };
+      const onHide = () => logPlay('quit');
+      window.addEventListener('pagehide', onHide);
       root.innerHTML = `
         <div class="m3-game">
           <div class="m3-top">
             <button class="btn ghost small" data-a="map">‹ 地圖</button>
             <div class="m3-lv">第 ${n} 關</div>
-            <button class="btn ghost small" data-a="retry">↻ 重來</button>
+            <span class="m3-topr">${soundBtn()}<button class="btn ghost small" data-a="retry">↻ 重來</button></span>
           </div>
           <div class="m3-hud">
             <div class="m3-box m3-moves"><small>步數</small><b id="m3-moves">${eng.movesLeft}</b></div>
@@ -293,6 +302,7 @@
         </div>`;
       root.querySelector('[data-a=map]').onclick = () => showMap(n);
       root.querySelector('[data-a=retry]').onclick = () => { if (!busy || eng.over) startLevel(n); };
+      bindSound(root);
 
       const cv = root.querySelector('canvas'), ctx = cv.getContext('2d');
       const wrap = root.querySelector('.m3-boardwrap');
@@ -569,7 +579,7 @@
         const gen = eng.move(a, b);
         for (let r = gen.next(); !r.done && alive; r = gen.next()) {
           const ev = r.value;
-          if (ev.t === 'swap') { syncSprites(false); await waitSettle(); }
+          if (ev.t === 'swap') { sfx('swap'); syncSprites(false); await waitSettle(); }
           else if (ev.t === 'clear') {
             for (const { i, candy } of ev.removed) {
               const s = sprites.get(candy.id); const x = s ? s.x : i % eng.C, y = s ? s.y : Math.floor(i / eng.C);
@@ -579,6 +589,17 @@
             }
             for (const h of ev.hits) if (h.kind === 'frost') { const x = h.i % eng.C + .5, y = Math.floor(h.i / eng.C) + .5; for (let k = 0; k < 8; k++) particles.push({ x, y, vx: (Math.random() - .5) * 7, vy: (Math.random() - .8) * 6, t: 0, life: .6, color: '#e6f2fc', size: 3 + Math.random() * 3, img: 'ice', rot: Math.random() * 6 }); }
             for (const bm of ev.beams) { beams.push({ ...bm, t: 0 }); if (bm.kind === 'bb') flashes.push({ t: 0 }); }
+            /* 音效 */
+            if (ev.removed.length) sfx('pop', ev.cascade - 1);
+            const bk = new Set(ev.beams.map(b => b.kind));
+            if (bk.has('h') || bk.has('v')) sfx('stripe');
+            if (bk.has('w')) sfx('wrap');
+            if (bk.has('b') || bk.has('bb')) sfx('bomb');
+            const hk = new Set(ev.hits.map(h => h.kind));
+            if (hk.has('frost')) sfx('ice');
+            if (hk.has('lock')) sfx('lock');
+            if (hk.has('jelly')) sfx('jelly');
+            if (ev.created.length) later(() => sfx('special'), 120);
             syncSprites(false);
             for (const c of ev.created) {
               const s = sprites.get(c.candy.id); if (s) s.scale = .2;
@@ -589,17 +610,17 @@
               const cx = ev.removed.reduce((a, b) => a + b.i % eng.C, 0) / ev.removed.length + .5, cy = ev.removed.reduce((a, b) => a + Math.floor(b.i / eng.C), 0) / ev.removed.length + .5;
               popups.push({ text: '+' + ev.gained, x: cx, y: cy, t: 0 });
             }
-            if (CHEERS[Math.min(6, ev.cascade)] && ev.cascade >= 3) banner(CHEERS[Math.min(6, ev.cascade)], 900);
+            if (CHEERS[Math.min(6, ev.cascade)] && ev.cascade >= 3) { banner(CHEERS[Math.min(6, ev.cascade)], 900); sfx('cheer'); }
             hud();
             await wait(ev.beams.length ? 260 : 170);
           }
           else if (ev.t === 'fall') { syncSprites(true); await waitSettle(); }
           else if (ev.t === 'collect') {
             for (const { candy, i } of ev.items) { const s = sprites.get(candy.id); dying.push({ cd: candy, x: s ? s.x : i % eng.C, y: s ? s.y : Math.floor(i / eng.C), t: 0 }); sprites.delete(candy.id); popups.push({ text: '+1000', x: i % eng.C + .5, y: Math.floor(i / eng.C) + .5, t: 0, big: true }); }
-            hud(); await wait(300);
+            sfx('collect'); hud(); await wait(300);
           }
-          else if (ev.t === 'shuffle') { banner('洗牌！', 1300, '沒有可以消的了'); syncSprites(false); await waitSettle(500); }
-          else if (ev.t === 'bonusStart') { hud(); banner('甜蜜狂歡！', 1400); await wait(900); }
+          else if (ev.t === 'shuffle') { sfx('shuffle'); banner('洗牌！', 1300, '沒有可以消的了'); syncSprites(false); await waitSettle(500); }
+          else if (ev.t === 'bonusStart') { leftAtWin = eng.movesLeft; sfx('rush'); hud(); banner('甜蜜狂歡！', 1400); await wait(900); }
           else if (ev.t === 'bonusMake') { hud(); for (const i of ev.cells) { const s = sprites.get(eng.grid[i]?.id); if (s) s.scale = .3; } await wait(220); }
           else if (ev.t === 'invalid') { /* 不會發生：先檢查過 canSwap */ }
         }
@@ -609,6 +630,7 @@
       }
       function fakeSwap(a, b) {
         const ids = [eng.grid[a].id, eng.grid[b].id];
+        sfx('bad');
         swapFake = { ids, pos: [[Math.floor(a / eng.C), a % eng.C], [Math.floor(b / eng.C), b % eng.C]], t: 0 };
       }
       function attempt(a, b) {
@@ -646,7 +668,7 @@
         if (!down) return;
         if (!down.used) {
           if (selected >= 0 && selected !== down.i) attempt(selected, down.i);
-          else selected = selected === down.i ? -1 : (eng.movable(down.i) ? down.i : -1);
+          else { selected = selected === down.i ? -1 : (eng.movable(down.i) ? down.i : -1); if (selected >= 0) sfx('click'); }
         }
         down = null;
       };
@@ -654,6 +676,9 @@
       /* 結算 */
       function finish() {
         const won = eng.won, stars = won ? eng.starsFor(eng.score) : 0;
+        logPlay(won ? 'win' : 'lose');
+        sfx(won ? 'win' : 'lose');
+        if (won) for (let k = 0; k < stars; k++) later(() => sfx('star', k), 650 + k * 260);
         const P = loadProgress(); const prev = P.stars[n] || 0;
         let earned = 0;
         if (won) {
@@ -688,14 +713,14 @@
 
       raf = requestAnimationFrame(frame);
       return {
-        destroy() { cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); },
+        destroy() { logPlay('quit'); cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); window.removeEventListener('pagehide', onHide); },
         _eng: eng, _run: run, _busy: () => busy, _banner: (t, ms, sub) => banner(t, ms, sub)
       };
     }
 
     root.innerHTML = '<div class="m3-loading">糖果準備中…</div>';
     loadArt().then(() => { if (alive) { cache.clear(); showMap(); } });
-    return () => { alive = false; game?.destroy(); timers.forEach(clearTimeout); stage.classList.remove('m3-stage'); setStageBg(null); };
+    return () => { alive = false; game?.destroy(); if (typeof Match3Sfx !== 'undefined') Match3Sfx.stopBgm(); timers.forEach(clearTimeout); stage.classList.remove('m3-stage'); setStageBg(null); };
   }
 
   Games.candy = {

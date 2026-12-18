@@ -424,3 +424,11 @@ canvas{max-width:100%;border-radius:14px;border:1.5px solid var(--line)}
 .m3-banner.img.on{animation:m3cheer .45s cubic-bezier(.2,1.6,.4,1) both}
 @keyframes m3cheer{0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(-8deg)}100%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(0)}}
 @media (max-width:600px){.m3-banner.img img{height:66px;max-width:82vw}}
+
+/* 帳號管理：甜心消消樂試玩紀錄 */
+.m3rate{font-weight:800;padding:1px 8px;border-radius:999px}
+.m3rate.ok{color:#1d8a4a;background:#e5f7ec}.m3rate.mid{color:#a46a00;background:#fff3d1}.m3rate.bad{color:#c0263d;background:#ffe3e7}
+.m3-headr,.m3-topr{display:flex;align-items:center;gap:8px}
+.m3-snd{min-width:38px;padding-left:8px;padding-right:8px}
+.m3-maphead{gap:8px}.m3-maphead h2,.m3-total{white-space:nowrap}
+@media (max-width:600px){.m3-maphead h2{font-size:20px}.m3-total{font-size:15px;padding:3px 10px}.m3-headr{gap:6px}}
