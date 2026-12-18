@@ -10,8 +10,17 @@
   ];
   const CHAPTERS = ['草莓小鎮', '檸檬海灘', '薄荷森林', '藍莓湖畔', '葡萄城堡'];
   const sfx = (name, arg) => { if (typeof Match3Sfx !== 'undefined') Match3Sfx.play(name, arg); };
-  const soundBtn = () => typeof Match3Sfx === 'undefined' ? '' : `<button class="btn ghost small m3-snd" data-a="snd" title="音效開關">${Match3Sfx.isOn() ? '🔊' : '🔇'}</button>`;
-  const bindSound = el => { const b = el.querySelector('[data-a=snd]'); if (b) b.onclick = () => { Match3Sfx.toggle(); b.textContent = Match3Sfx.isOn() ? '🔊' : '🔇'; sfx('click'); }; };
+  // 音樂、音效各一個開關（地圖頁和遊戲中右上角）
+  const sndLabel = () => `<span class="ic">${Match3Sfx.isOn() ? '🔊' : '🔇'}</span><span class="tx">音效</span>`;
+  const musLabel = () => `<span class="ic">${Match3Sfx.musicOn() ? '🎵' : '🚫'}</span><span class="tx">音樂</span>`;
+  const soundBtn = () => typeof Match3Sfx === 'undefined' ? '' :
+    (Match3Sfx.hasMusic() ? `<button class="btn ghost small m3-snd ${Match3Sfx.musicOn() ? '' : 'off'}" data-a="mus" title="背景音樂開關">${musLabel()}</button>` : '') +
+    `<button class="btn ghost small m3-snd ${Match3Sfx.isOn() ? '' : 'off'}" data-a="snd" title="音效開關">${sndLabel()}</button>`;
+  const bindSound = el => {
+    const b = el.querySelector('[data-a=snd]'), m = el.querySelector('[data-a=mus]');
+    if (b) b.onclick = () => { Match3Sfx.toggle(); b.innerHTML = sndLabel(); b.classList.toggle('off', !Match3Sfx.isOn()); sfx('click'); };
+    if (m) m.onclick = () => { Match3Sfx.toggleMusic(); m.innerHTML = musLabel(); m.classList.toggle('off', !Match3Sfx.musicOn()); sfx('click'); };
+  };
   /* 道具與續關：用平台點數購買 */
   const BOOST = {
     hammer: { name: '棒棒糖槌子', short: '槌子', icon: '🍭', price: 40, tip: '點一顆糖果把它敲掉（特殊糖果會引爆，也能敲糖霜、鎖鏈）' },
@@ -807,8 +816,9 @@
     }
 
     root.innerHTML = '<div class="m3-loading">糖果準備中…</div>';
+    if (typeof Match3Sfx !== 'undefined') Match3Sfx.enter();
     loadArt().then(() => { if (alive) { cache.clear(); showMap(); } });
-    return () => { alive = false; game?.destroy(); if (typeof Match3Sfx !== 'undefined') Match3Sfx.stopBgm(); timers.forEach(clearTimeout); stage.classList.remove('m3-stage'); setStageBg(null); };
+    return () => { alive = false; game?.destroy(); if (typeof Match3Sfx !== 'undefined') Match3Sfx.leave(); timers.forEach(clearTimeout); stage.classList.remove('m3-stage'); setStageBg(null); };
   }
 
   Games.candy = {
