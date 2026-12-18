@@ -362,3 +362,57 @@ canvas{max-width:100%;border-radius:14px;border:1.5px solid var(--line)}
   .logo .mark{width:38px;height:26px}
   .user-box{gap:6px}
 }
+
+/* ===== 甜心消消樂：美術圖素版（assets/candy/）===== */
+.m3-loading{text-align:center;padding:120px 0;font-weight:900;color:var(--primary);font-size:18px}
+.stage.m3-stage.m3-scene{background-color:#ffd9e6;background-size:cover;background-position:center;background-repeat:no-repeat}
+.m3-star{display:inline-block;width:1em;height:1em;background:url(../assets/candy/ui/ui_star_off.png) center/contain no-repeat;vertical-align:middle}
+.m3-star.on{background-image:url(../assets/candy/ui/ui_star_on.png)}
+.m3-stars.big{font-size:44px;letter-spacing:0;display:flex;justify-content:center;gap:4px}
+.m3-stars.big .m3-star:nth-child(2){transform:translateY(-8px) scale(1.15)}
+.m3-stars.win .m3-star.pop.on{animation:m3star .5s both}
+.m3-total{display:flex;align-items:center;gap:6px}
+.m3-total .m3-star{font-size:22px}
+/* 地圖 */
+.m3-chapter{background-size:cover;background-position:center;padding:16px 10px 22px;border:3px solid rgba(255,255,255,.8);box-shadow:var(--shadow)}
+.m3-chname{display:block;width:max-content;max-width:92%;margin:0 auto 14px;text-align:center;color:#6b3418;font-size:17px;
+  border-style:solid;border-width:0 34px;border-image:url(../assets/candy/map/map_chapter_plate.png) 0 96 fill / 0 34px stretch;padding:12px 6px;background:none}
+.m3-chname span{display:block;font-size:12px;opacity:.75;margin-top:-2px}
+.m3-path{position:relative}
+.m3-dot{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;background:url(../assets/candy/map/map_path_dot.png) center/contain no-repeat;pointer-events:none}
+.m3-node{position:relative;z-index:1;width:64px;height:64px;border:0;border-radius:50%;box-shadow:none;
+  background:url(../assets/candy/map/map_node_open.png) center/contain no-repeat}
+.m3-node.done{background-image:url(../assets/candy/map/map_node_done.png)}
+.m3-node.current{background-image:url(../assets/candy/map/map_node_current.png);border:0;filter:drop-shadow(0 0 8px #ffe600) drop-shadow(0 0 3px #fff)}
+.m3-node.locked{background:url(../assets/candy/map/map_node_locked.png) center/contain no-repeat;cursor:not-allowed}
+.m3-node b{font-size:19px;-webkit-text-stroke:1px rgba(120,30,60,.6);margin-top:-4px}
+.m3-node i{position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);display:flex;gap:0;font-size:13px}
+.m3-node .m3-star.mini{width:13px;height:13px}
+/* 彈窗、緞帶、按鈕 */
+.m3-panel{border-style:solid;border-width:30px;border-image:url(../assets/candy/ui/ui_panel.png) 96 fill / 30px stretch;background:none;padding:34px 8px 6px;position:relative;width:min(400px,94%);animation:m3pop .25s;box-shadow:none;filter:drop-shadow(0 10px 20px rgba(0,0,0,.25))}
+.m3-ribbon{position:absolute;left:50%;top:-58px;transform:translateX(-50%);width:118%;height:76px;margin:0;display:flex;align-items:center;justify-content:center;
+  background:url(../assets/candy/ui/ui_ribbon_win.png) center/100% 100% no-repeat;color:#fff;font-size:26px;font-weight:900;padding-bottom:6px;
+  -webkit-text-stroke:2px #a02a5a;paint-order:stroke fill;text-shadow:0 2px 0 rgba(120,20,60,.4)}
+.m3-ribbon.lose{background-image:url(../assets/candy/ui/ui_ribbon_lose.png);-webkit-text-stroke-color:#46607e}
+.m3 .btn{border-style:solid;border-width:0 20px;border-image:url(../assets/candy/ui/ui_btn_secondary.png) 0 64 fill / 0 20px stretch;
+  background:none;color:#6b3418;min-height:44px;padding:6px 6px 9px;font-weight:900;border-radius:0}
+.m3 .btn.gold{border-image-source:url(../assets/candy/ui/ui_btn_primary.png);color:#4a2a00}
+.m3 .btn.small{min-height:36px;padding:3px 2px 6px;font-size:13px;border-width:0 16px;border-image-width:0 16px}
+.m3 .btn:hover{filter:brightness(1.06);transform:translateY(-1px)}
+/* 遊戲中 */
+.m3-top{background:rgba(255,255,255,.55);border-radius:999px;padding:4px 6px;backdrop-filter:blur(2px)}
+.m3-lv{color:#b8452b;-webkit-text-stroke:0}
+.m3-box{border-style:solid;border-width:12px;border-image:url(../assets/candy/ui/ui_moves_box.png) 48 fill / 12px stretch;background:rgba(255,250,240,.82) padding-box;border-radius:18px;padding:0 4px}
+.m3-goals{border-image-source:url(../assets/candy/ui/ui_goal_box.png)}
+.m3-bar{height:20px;border-radius:0;background:none;border-style:solid;border-width:0 10px;border-image:url(../assets/candy/ui/ui_score_bar.png) 0 48 fill / 0 10px stretch;margin-top:8px}
+.m3-fill{position:absolute;left:0;top:4px;bottom:4px;height:auto;border-radius:6px;background:url(../assets/candy/ui/ui_score_fill.png) left/100% 100% no-repeat,linear-gradient(90deg,#ffb21e,#f38200)}
+.m3-bar i.m3-star{top:-9px;width:22px;height:22px;font-size:0}
+.m3-gi img{width:28px;height:28px}
+.m3-boardwrap{border-style:solid;border-width:22px;border-image:url(../assets/candy/board/board_frame.png) 64 / 22px stretch;border-radius:0;padding:4px;
+  background:linear-gradient(rgba(255,248,236,.5),rgba(255,248,236,.5)),url(../assets/candy/board/board_bg.jpg) center/160px repeat;box-shadow:none;background-clip:padding-box}
+.m3-goalline{background:rgba(255,255,255,.75);border-radius:999px;padding:4px 14px;width:max-content;max-width:100%;margin:8px auto 0;color:#6b3418;font-weight:700}
+@media (max-width:600px){
+  .m3-boardwrap{border-width:14px;border-image-width:14px;padding:2px}
+  .m3-node{width:54px;height:54px}
+  .m3-ribbon{font-size:22px;height:64px;top:-50px}
+}

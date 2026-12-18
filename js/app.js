@@ -66,7 +66,7 @@ function nameCard(acct, opts = {}) {
 function gameCard(g) {
   const tag = g.tags.includes('new') ? '最新上市' : '熱門推薦';
   return `<a class="game-card" href="#/play/${g.id}">
-    <div class="cover" style="background:${g.bg}"><span class="badge">${tag}</span>${g.icon}</div>
+    <div class="cover" style="background:${g.cover ? `url(${g.cover}) center/cover, ` : ''}${g.bg}"><span class="badge">${tag}</span>${g.cover ? '' : g.icon}</div>
     <div class="body"><h4>${esc(g.name)}</h4><p>${esc(g.desc)}</p>
     <div class="meta"><span>${g.cost ? `每次 ${g.cost} 點` : '免費遊玩'}</span><span>開始 ▸</span></div></div></a>`;
 }
@@ -115,13 +115,13 @@ function requireLogin(then) { if (Store.current()) return true; openLogin(then);
 /* ---------- 頁面 ---------- */
 const pages = {
   home() {
-    const games = Object.values(Games);
+    const games = Object.values(Games).sort((a, b) => (b.cover ? 1 : 0) - (a.cover ? 1 : 0));   // 有封面圖的遊戲排前面
     const hot = Forum.list('all', 'hot').slice(0, 4);
     view().innerHTML = `
       <div class="carousel">
-        ${Banners.map((b, i) => `<div class="slide ${i ? '' : 'on'}" style="background:${b.bg}">
+        ${Banners.map((b, i) => `<div class="slide ${i ? '' : 'on'}" style="background:${b.image ? `url(${b.image}) center right/cover, ` : ''}${b.bg}">
           <div><h2>${esc(b.title)}</h2><p>${esc(b.text)}</p><a class="btn gold" href="${b.link}">${b.cta}</a></div>
-          <div class="art">${b.art}</div></div>`).join('')}
+          ${b.image ? '' : `<div class="art">${b.art}</div>`}</div>`).join('')}
         <div class="dots">${Banners.map((_, i) => `<i data-i="${i}" class="${i ? '' : 'on'}"></i>`).join('')}</div>
       </div>
       <section class="section">${sectionHead('Recommended Games', '推薦遊戲', '#/games', '查看所有遊戲')}

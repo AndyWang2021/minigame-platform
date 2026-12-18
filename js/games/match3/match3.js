@@ -12,6 +12,62 @@
   const CHEERS = [null, null, null, '讚！', '超讚！', '太神了！', '無敵！'];
   const PROGRESS_KEY = acct => `mgp_m3_${acct}`;
 
+  /* ---------- 美術圖素（assets/candy/）：有圖就用圖，沒載到就用程式畫的版本 ---------- */
+  const ART_BASE = 'assets/candy/';
+  const COLOR_KEYS = ['red', 'orange', 'yellow', 'green', 'blue', 'purple'];
+  const ART_FILES = {
+    candy_rainbow: 'candy/candy_rainbow.png', ingredient_cherry: 'candy/ingredient_cherry.png', ingredient_hazelnut: 'candy/ingredient_hazelnut.png',
+    tile_light: 'board/tile_light.png', tile_dark: 'board/tile_dark.png', jelly_1: 'board/jelly_1.png', jelly_2: 'board/jelly_2.png',
+    frost_1: 'board/frost_1.png', frost_2: 'board/frost_2.png', frost_3: 'board/frost_3.png', lock: 'board/lock.png', exit_arrow: 'board/exit_arrow.png',
+    fx_beam: 'fx/fx_beam.png', fx_explosion: 'fx/fx_explosion.png', fx_rainbow_burst: 'fx/fx_rainbow_burst.png', fx_armed_glow: 'fx/fx_armed_glow.png',
+    fx_particle: 'fx/fx_particle.png', fx_ice_shard: 'fx/fx_ice_shard.png', fx_sparkle: 'fx/fx_sparkle.png', map_path_dot: 'map/map_path_dot.png'
+  };
+  COLOR_KEYS.forEach(c => {
+    ART_FILES[`candy_${c}`] = `candy/candy_${c}.png`;
+    ART_FILES[`candy_${c}_stripe_h`] = `candy/candy_${c}_stripe_h.png`;
+    ART_FILES[`candy_${c}_stripe_v`] = `candy/candy_${c}_stripe_v.png`;
+    ART_FILES[`candy_${c}_wrapped`] = `candy/candy_${c}_wrapped.png`;
+  });
+  const ART = {};
+  let artReady = null;
+  function loadArt() {
+    if (!artReady) artReady = Promise.all(Object.entries(ART_FILES).map(([k, f]) => new Promise(res => {
+      const im = new Image();
+      im.onload = () => { ART[k] = im; res(); };
+      im.onerror = () => { console.warn('[甜心消消樂] 圖素載入失敗，改用程式繪製：' + f); res(); };
+      im.src = ART_BASE + f;
+    })));
+    return artReady;
+  }
+  const art = k => ART[k] || null;
+  const artURL = f => ART_BASE + f;
+  function spriteKey(cd) {
+    if (cd.ing) return cd.ing === 1 ? 'ingredient_cherry' : 'ingredient_hazelnut';
+    if (cd.sp === 'b') return 'candy_rainbow';
+    const c = COLOR_KEYS[cd.color]; if (!c) return null;
+    if (cd.sp === 'h' || cd.sp === 'v') return `candy_${c}_stripe_${cd.sp}`;
+    if (cd.sp === 'w') return `candy_${c}_wrapped`;
+    return `candy_${c}`;
+  }
+  // 特效小圖：預先染好每種顏色、預先轉好直向光束
+  const fxCache = new Map();
+  function tinted(key, color) {
+    const id = key + color; if (fxCache.has(id)) return fxCache.get(id);
+    const im = art(key); if (!im) return null;
+    const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+    const x = c.getContext('2d'); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'multiply'; x.fillStyle = color; x.fillRect(0, 0, c.width, c.height);
+    x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0);
+    fxCache.set(id, c); return c;
+  }
+  function beamV() {
+    if (fxCache.has('beamV')) return fxCache.get('beamV');
+    const im = art('fx_beam'); if (!im) return null;
+    const c = document.createElement('canvas'); c.width = im.height; c.height = im.width;
+    const x = c.getContext('2d'); x.translate(c.width / 2, c.height / 2); x.rotate(Math.PI / 2); x.drawImage(im, -im.width / 2, -im.height / 2);
+    fxCache.set('beamV', c); return c;
+  }
+  const starsHTML = (n, cls = '') => [0, 1, 2].map(k => `<span class="m3-star ${k < n ? 'on' : ''} ${cls}" style="animation-delay:${k * .25}s"></span>`).join('');
+
   /* ---------- 糖果繪製（預先畫到小畫布快取） ---------- */
   function shapePath(ctx, color, s) {
     const h = s / 2;
@@ -92,12 +148,15 @@
   function star4(ctx, x, y, r) { ctx.beginPath(); ctx.moveTo(x, y - r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.quadraticCurveTo(x, y, x, y + r); ctx.quadraticCurveTo(x, y, x - r, y); ctx.quadraticCurveTo(x, y, x, y - r); ctx.fill(); }
   const cache = new Map();
   function candyImage(cd, s) {
-    const key = `${cd.ing}|${cd.color}|${cd.sp}|${s}`;
+    const im = art(spriteKey(cd));
+    const key = `${cd.ing}|${cd.color}|${cd.sp}|${s}|${im ? 'a' : 'p'}`;
     let c = cache.get(key);
     if (!c) {
       c = document.createElement('canvas'); const dpr = Math.min(2, devicePixelRatio || 1);
       c.width = c.height = Math.ceil(s * dpr);
-      const x = c.getContext('2d'); x.scale(dpr, dpr); x.translate(s / 2, s / 2); paintCandy(x, cd, s * .92);
+      const x = c.getContext('2d'); x.scale(dpr, dpr);
+      if (im) { x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, s, s); }
+      else { x.translate(s / 2, s / 2); paintCandy(x, cd, s * .92); }
       cache.set(key, c);
     }
     return c;
@@ -139,38 +198,65 @@
       const P = loadProgress();
       const total = Object.values(P.stars).reduce((a, b) => a + b, 0);
       const maxOpen = isAdmin() ? 100 : Math.min(100, P.max);
-      let html = `<div class="m3-maphead"><h2>🍬 甜心消消樂</h2><div class="m3-total">★ ${total} / 300</div></div>`;
+      setStageBg(null);
+      let html = `<div class="m3-maphead"><h2>🍬 甜心消消樂</h2><div class="m3-total"><span class="m3-star on"></span>${total} / 300</div></div>`;
       if (isAdmin()) html += `<p class="m3-note">管理員帳號：所有關卡已解鎖</p>`;
       for (let ch = 0; ch < 5; ch++) {
-        html += `<div class="m3-chapter m3-ch${ch + 1}"><div class="m3-chname">第 ${ch + 1} 章・${CHAPTERS[ch]}<span>${ch * 20 + 1}–${ch * 20 + 20}</span></div><div class="m3-path">`;
+        html += `<div class="m3-chapter m3-ch${ch + 1}" style="background-image:url(${artURL(`map/map_bg_ch${ch + 1}.jpg`)})"><div class="m3-chname">第 ${ch + 1} 章・${CHAPTERS[ch]}<span>${ch * 20 + 1}–${ch * 20 + 20} 關</span></div><div class="m3-path">`;
         for (let k = 0; k < 20; k++) {
           const n = ch * 20 + k + 1, row = Math.floor(k / 5), col = row % 2 ? 4 - k % 5 : k % 5;
           const st = P.stars[n] || 0, open = n <= maxOpen, cur = n === Math.min(P.max, 100) && !isAdmin();
           html += `<button class="m3-node ${open ? '' : 'locked'} ${cur ? 'current' : ''} ${st ? 'done' : ''}" style="grid-row:${row + 1};grid-column:${col + 1}" data-n="${n}" ${open ? '' : 'disabled'}>
-            <b>${open ? n : '🔒'}</b><i>${open ? '★'.repeat(st) + '☆'.repeat(3 - st) : ''}</i></button>`;
+            <b>${open ? n : ''}</b>${open ? `<i>${starsHTML(st, 'mini')}</i>` : ''}</button>`;
         }
         html += `</div></div>`;
       }
       root.innerHTML = `<div class="m3-map">${html}</div>`;
       root.querySelectorAll('.m3-node:not(.locked)').forEach(b => b.onclick = () => showIntro(+b.dataset.n));
+      requestAnimationFrame(drawPaths);
       const target = root.querySelector(`[data-n="${focus || Math.min(P.max, 100)}"]`);
       target?.scrollIntoView({ block: 'center' });
     }
 
+    // 關卡之間的路徑小圓點（照關卡順序連起來）
+    function drawPaths() {
+      if (!art('map_path_dot')) return;
+      root.querySelectorAll('.m3-path').forEach(path => {
+        path.querySelectorAll('.m3-dot').forEach(d => d.remove());
+        const nodes = [...path.querySelectorAll('.m3-node')].sort((a, b) => a.dataset.n - b.dataset.n);
+        const pos = nodes.map(nd => [nd.offsetLeft + nd.offsetWidth / 2, nd.offsetTop + nd.offsetHeight / 2]);
+        for (let k = 0; k + 1 < pos.length; k++) {
+          const [x1, y1] = pos[k], [x2, y2] = pos[k + 1], len = Math.hypot(x2 - x1, y2 - y1), n = Math.max(1, Math.round(len / 22) - 2);
+          for (let j = 1; j <= n; j++) {
+            const f = .5 + (j - (n + 1) / 2) * (22 / len);
+            const d = document.createElement('i'); d.className = 'm3-dot';
+            d.style.left = (x1 + (x2 - x1) * f) + 'px'; d.style.top = (y1 + (y2 - y1) * f) + 'px';
+            path.prepend(d);
+          }
+        }
+      });
+    }
+    // 舞台背景：玩的時候換成該章的場景圖
+    function setStageBg(ch) {
+      if (ch) { stage.style.backgroundImage = `url(${artURL(`bg/game_bg_ch${ch}.jpg`)})`; stage.classList.add('m3-scene'); }
+      else { stage.style.backgroundImage = ''; stage.classList.remove('m3-scene'); }
+    }
+
     /* ---------- 關卡說明 ---------- */
-    function overlay(html) {
-      const o = document.createElement('div'); o.className = 'm3-overlay'; o.innerHTML = `<div class="m3-panel">${html}</div>`;
+    function overlay(html, title, ribbon = 'win') {
+      const o = document.createElement('div'); o.className = 'm3-overlay';
+      o.innerHTML = `<div class="m3-panel"><h3 class="m3-ribbon ${ribbon}">${title}</h3>${html}</div>`;
       root.appendChild(o); return o;
     }
     function showIntro(n) {
       const L = Match3Levels[n - 1];
       const P = loadProgress(); const st = P.stars[n] || 0;
-      const o = overlay(`<h3>第 ${n} 關</h3><div class="m3-stars big">${'★'.repeat(st)}${'☆'.repeat(3 - st)}</div>
+      const o = overlay(`<div class="m3-stars big">${starsHTML(st)}</div>
         <p class="m3-goal">${goalText(L)}</p>
         <div class="m3-meta"><span>步數 <b>${L.moves}</b></span><span>★ ${L.stars[0].toLocaleString()}</span><span>★★ ${L.stars[1].toLocaleString()}</span><span>★★★ ${L.stars[2].toLocaleString()}</span></div>
         ${L.goal.type !== 'score' ? '<p class="m3-small">完成目標就過關（一星），分數越高星星越多</p>' : ''}
         ${P.best[n] ? `<p class="m3-small">最高分 ${P.best[n].toLocaleString()}</p>` : ''}
-        <div class="m3-btns"><button class="btn ghost" data-a="map">地圖</button><button class="btn gold" data-a="go">開始</button></div>`);
+        <div class="m3-btns"><button class="btn ghost" data-a="map">地圖</button><button class="btn gold" data-a="go">開始</button></div>`, `第 ${n} 關`);
       o.querySelector('[data-a=map]').onclick = () => o.remove();
       o.querySelector('[data-a=go]').onclick = () => { o.remove(); startLevel(n); };
     }
@@ -185,6 +271,7 @@
     function createGame(n) {
       const L = Match3Levels[n - 1];
       const eng = new Match3(L);
+      setStageBg(Math.ceil(n / 20));
       root.innerHTML = `
         <div class="m3-game">
           <div class="m3-top">
@@ -195,7 +282,7 @@
           <div class="m3-hud">
             <div class="m3-box m3-moves"><small>步數</small><b id="m3-moves">${eng.movesLeft}</b></div>
             <div class="m3-box m3-score"><small>分數</small><b id="m3-score">0</b>
-              <div class="m3-bar"><div class="m3-fill" id="m3-fill"></div>${L.stars.map((s, k) => `<i style="left:${Math.min(98, s / L.stars[2] * 100)}%" data-k="${k}">★</i>`).join('')}</div></div>
+              <div class="m3-bar"><div class="m3-fill" id="m3-fill"></div>${L.stars.map((s, k) => `<i class="m3-star" style="left:${Math.min(96, s / L.stars[2] * 100)}%" data-k="${k}"></i>`).join('')}</div></div>
             <div class="m3-box m3-goals" id="m3-goals"></div>
           </div>
           <div class="m3-boardwrap"><canvas class="m3-canvas"></canvas><div class="m3-banner" id="m3-banner"></div></div>
@@ -209,7 +296,11 @@
       let S = 48, padB = 0, dpr = 1;
       function layout() {
         const avail = Math.min(wrap.clientWidth || 520, 560);
-        S = Math.max(30, Math.min(62, Math.floor(avail / eng.C)));
+        // 高度也要塞得下：扣掉頁首、上方列、HUD、盤面框和下方說明
+        const top = root.querySelector('.m3-top'), hudEl = root.querySelector('.m3-hud');
+        const fixed = 70 + (top ? top.offsetHeight : 50) + (hudEl ? hudEl.offsetHeight : 90) + 110;
+        const availH = (window.innerHeight || 900) - fixed;
+        S = Math.max(30, Math.min(62, Math.floor(avail / eng.C), Math.floor(availH / (eng.R + .4))));
         padB = eng.ingTotal ? Math.round(S * .35) : 4;
         dpr = Math.min(2, devicePixelRatio || 1);
         cv.width = eng.C * S * dpr; cv.height = (eng.R * S + padB) * dpr;
@@ -217,6 +308,9 @@
         cache.clear();
       }
       layout();
+      // 開始時把遊戲區捲到頁首下方，整個盤面一次看得到
+      const gy = root.getBoundingClientRect().top + window.scrollY - 74;
+      if (Math.abs(window.scrollY - gy) > 4) window.scrollTo({ top: Math.max(0, gy) });
       const onResize = () => layout();
       window.addEventListener('resize', onResize);
 
@@ -292,6 +386,8 @@
       }
 
       function cellRect(r, c) { return [c * S, r * S, S, S]; }
+      // 圖素四周有留白，放大一點讓格子之間的縫變小
+      function cellImg(im, x, y, k) { const z = S * k; ctx.drawImage(im, x + (S - z) / 2, y + (S - z) / 2, z, z); }
       function draw(t) {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, eng.C * S, eng.R * S + padB);
@@ -300,16 +396,22 @@
         for (let i = 0; i < eng.grid.length; i++) {
           if (!eng.play[i]) continue;
           const r = Math.floor(i / eng.C), c = i % eng.C, [x, y] = cellRect(r, c);
-          ctx.fillStyle = (r + c) % 2 ? 'rgba(255,255,255,.78)' : 'rgba(255,255,255,.62)';
-          ctx.beginPath(); ctx.roundRect(x + g / 2, y + g / 2, S - g, S - g, S * .16); ctx.fill();
+          const tile = art((r + c) % 2 ? 'tile_light' : 'tile_dark');
+          if (tile) cellImg(tile, x, y, 1.14);
+          else { ctx.fillStyle = (r + c) % 2 ? 'rgba(255,255,255,.78)' : 'rgba(255,255,255,.62)'; ctx.beginPath(); ctx.roundRect(x + g / 2, y + g / 2, S - g, S - g, S * .16); ctx.fill(); }
           if (eng.jelly[i]) {
-            ctx.fillStyle = eng.jelly[i] === 2 ? 'rgba(214,44,140,.55)' : 'rgba(255,105,180,.38)';
-            ctx.beginPath(); ctx.roundRect(x + g, y + g, S - g * 2, S - g * 2, S * .16); ctx.fill();
-            if (eng.jelly[i] === 2) { ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 2; ctx.stroke(); }
+            const jim = art(eng.jelly[i] === 2 ? 'jelly_2' : 'jelly_1');
+            if (jim) cellImg(jim, x, y, 1.14);
+            else {
+              ctx.fillStyle = eng.jelly[i] === 2 ? 'rgba(214,44,140,.55)' : 'rgba(255,105,180,.38)';
+              ctx.beginPath(); ctx.roundRect(x + g, y + g, S - g * 2, S - g * 2, S * .16); ctx.fill();
+              if (eng.jelly[i] === 2) { ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 2; ctx.stroke(); }
+            }
           }
           if (eng.exit[i]) {
-            ctx.fillStyle = '#2f9e5a';
-            ctx.beginPath(); ctx.moveTo(x + S * .3, y + S + 2); ctx.lineTo(x + S * .7, y + S + 2); ctx.lineTo(x + S * .5, y + S + padB - 2); ctx.closePath(); ctx.fill();
+            const ea = art('exit_arrow');
+            if (ea) ctx.drawImage(ea, x + S * .22, y + S - 1, S * .56, padB);
+            else { ctx.fillStyle = '#2f9e5a'; ctx.beginPath(); ctx.moveTo(x + S * .3, y + S + 2); ctx.lineTo(x + S * .7, y + S + 2); ctx.lineTo(x + S * .5, y + S + padB - 2); ctx.closePath(); ctx.fill(); }
           }
         }
         // 選取框
@@ -333,7 +435,10 @@
           const px = (x + .5) * S, py = (y + .5) * S;
           ctx.save();
           if (y < colStart[Math.round(x)] - .02) { ctx.beginPath(); ctx.rect(0, colStart[Math.round(x)] * S, eng.C * S, eng.R * S); ctx.clip(); }
-          if (armed) {
+          if (armed && art('fx_armed_glow')) {
+            const z = S * (1.05 + .15 * Math.sin(t * 18));
+            ctx.drawImage(art('fx_armed_glow'), px - z / 2, py - z / 2, z, z);
+          } else if (armed) {
             const pr = .75 + .15 * Math.sin(t * 18);
             const rg = ctx.createRadialGradient(px, py, 1, px, py, S * .5 * pr);
             rg.addColorStop(0, '#fff'); rg.addColorStop(.5, '#ffe066'); rg.addColorStop(1, 'rgba(255,120,0,0)');
@@ -357,7 +462,8 @@
         for (let i = 0; i < eng.grid.length; i++) {
           if (!eng.play[i]) continue;
           const r = Math.floor(i / eng.C), c = i % eng.C, [x, y] = cellRect(r, c);
-          if (eng.frost[i]) {
+          if (eng.frost[i] && art('frost_' + eng.frost[i])) cellImg(art('frost_' + eng.frost[i]), x, y, 1.1);
+          else if (eng.frost[i]) {
             const L = eng.frost[i];
             const fg = ctx.createLinearGradient(x, y, x + S, y + S);
             fg.addColorStop(0, '#ffffff'); fg.addColorStop(1, L === 3 ? '#9fc8ef' : L === 2 ? '#c4def5' : '#e6f2fc');
@@ -367,7 +473,8 @@
             for (let k = 0; k < L; k++) { ctx.beginPath(); ctx.moveTo(x + S * (.25 + k * .2), y + S * .2); ctx.lineTo(x + S * (.4 + k * .15), y + S * .55); ctx.lineTo(x + S * (.3 + k * .2), y + S * .8); ctx.stroke(); }
             ctx.fillStyle = '#4f7cab'; ctx.font = `bold ${Math.round(S * .26)}px sans-serif`; ctx.textAlign = 'right'; ctx.fillText(L, x + S - 7, y + S - 7); ctx.textAlign = 'start';
           }
-          if (eng.lock[i]) {
+          if (eng.lock[i] && art('lock')) cellImg(art('lock'), x, y, 1.12);
+          else if (eng.lock[i]) {
             ctx.strokeStyle = 'rgba(70,60,80,.85)'; ctx.lineWidth = S * .07; ctx.lineCap = 'round';
             ctx.beginPath(); ctx.moveTo(x + S * .12, y + S * .12); ctx.lineTo(x + S * .88, y + S * .88); ctx.moveTo(x + S * .88, y + S * .12); ctx.lineTo(x + S * .12, y + S * .88); ctx.stroke();
             ctx.fillStyle = '#5a4a66'; ctx.beginPath(); ctx.roundRect(x + S * .38, y + S * .45, S * .24, S * .2, 3); ctx.fill();
@@ -384,6 +491,17 @@
             lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(.5, 'rgba(255,255,230,1)'); lg.addColorStop(1, 'rgba(255,255,255,0)');
             ctx.fillStyle = lg;
             if (b.kind === 'h') ctx.fillRect(0, (r + .5) * S - gw / 2, eng.C * S, gw); else ctx.fillRect((c + .5) * S - gw / 2, 0, gw, eng.R * S);
+            const bh = S * (1.3 + b.t * .6);                        // 光束圖疊在漸層上，比較粗也比較亮
+            if (b.kind === 'h' && art('fx_beam')) ctx.drawImage(art('fx_beam'), -S * .3, (r + .5) * S - bh / 2, eng.C * S + S * .6, bh);
+            if (b.kind === 'v' && beamV()) ctx.drawImage(beamV(), (c + .5) * S - bh / 2, -S * .3, bh, eng.R * S + S * .6);
+          } else if (b.kind === 'w' && art('fx_explosion')) {
+            const z = ((b.rad || 1) * 2 + 1) * S * (.75 + b.t * .55);
+            ctx.translate((c + .5) * S, (r + .5) * S); ctx.rotate(b.t * .6);
+            ctx.drawImage(art('fx_explosion'), -z / 2, -z / 2, z, z);
+          } else if ((b.kind === 'b' || b.kind === 'bb') && art('fx_rainbow_burst')) {
+            const z = S * (2 + b.t * (b.kind === 'bb' ? 12 : 7));
+            ctx.translate((c + .5) * S, (r + .5) * S); ctx.rotate(b.t * 2);
+            ctx.drawImage(art('fx_rainbow_burst'), -z / 2, -z / 2, z, z);
           } else if (b.kind === 'w') {
             const rad = ((b.rad || 1) + .5) * S * (.6 + b.t * .6);
             const rg = ctx.createRadialGradient((c + .5) * S, (r + .5) * S, 1, (c + .5) * S, (r + .5) * S, rad);
@@ -395,7 +513,14 @@
           }
           ctx.restore();
         }
-        for (const p of particles) { ctx.globalAlpha = 1 - p.t / p.life; ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x * S, p.y * S, p.size, 0, 7); ctx.fill(); }
+        for (const p of particles) {
+          ctx.globalAlpha = 1 - p.t / p.life;
+          const pim = p.img === 'ice' ? art('fx_ice_shard') : p.img === 'sparkle' ? art('fx_sparkle') : tinted('fx_particle', p.color);
+          if (pim) {
+            const z = p.size * 3.2;
+            ctx.save(); ctx.translate(p.x * S, p.y * S); ctx.rotate(p.rot || 0); ctx.drawImage(pim, -z / 2, -z / 2, z, z); ctx.restore();
+          } else { ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x * S, p.y * S, p.size, 0, 7); ctx.fill(); }
+        }
         ctx.globalAlpha = 1;
         ctx.textAlign = 'center';
         for (const p of popups) {
@@ -417,7 +542,7 @@
         root.querySelectorAll('.m3-bar i').forEach((s, k) => s.classList.toggle('on', eng.score >= L.stars[k]));
         const p = eng.progress();
         if (p.type === 'score') $g.innerHTML = `<small>目標</small><b>${p.target.toLocaleString()}</b>`;
-        else if (p.type === 'jelly') $g.innerHTML = `<small>果凍</small><span class="m3-gi"><i class="m3-jellyicon"></i><b>${p.left}</b></span>`;
+        else if (p.type === 'jelly') $g.innerHTML = `<small>果凍</small><span class="m3-gi">${art('tile_light') ? `<img src="${artURL('ui/icon_jelly.png')}">` : '<i class="m3-jellyicon"></i>'}<b>${p.left}</b></span>`;
         else if (p.type === 'ingredients') $g.innerHTML = `<small>食材</small><span class="m3-gi"><img src="${iconURL({ ing: 1 })}"><b>${p.got}/${p.total}</b></span>`;
         else $g.innerHTML = `<small>收集</small><span class="m3-orders">${p.orders.map(o => `<span class="m3-gi ${o.got >= o.n ? 'ok' : ''}"><img src="${orderIcon(o)}"><b>${o.got >= o.n ? '✓' : o.n - o.got}</b></span>`).join('')}</span>`;
       }
@@ -441,12 +566,16 @@
               const s = sprites.get(candy.id); const x = s ? s.x : i % eng.C, y = s ? s.y : Math.floor(i / eng.C);
               dying.push({ cd: candy, x, y, t: 0 }); sprites.delete(candy.id);
               const col = candy.color >= 0 ? PALETTE[candy.color].base : '#fff';
-              for (let k = 0; k < 6; k++) particles.push({ x: x + .5, y: y + .5, vx: (Math.random() - .5) * 6, vy: (Math.random() - .9) * 5, t: 0, life: .5 + Math.random() * .3, color: col, size: 2 + Math.random() * 3 });
+              for (let k = 0; k < 6; k++) particles.push({ x: x + .5, y: y + .5, vx: (Math.random() - .5) * 6, vy: (Math.random() - .9) * 5, t: 0, life: .5 + Math.random() * .3, color: col, size: 2 + Math.random() * 3, rot: Math.random() * 6 });
             }
-            for (const h of ev.hits) if (h.kind === 'frost') { const x = h.i % eng.C + .5, y = Math.floor(h.i / eng.C) + .5; for (let k = 0; k < 8; k++) particles.push({ x, y, vx: (Math.random() - .5) * 7, vy: (Math.random() - .8) * 6, t: 0, life: .6, color: '#e6f2fc', size: 3 + Math.random() * 3 }); }
+            for (const h of ev.hits) if (h.kind === 'frost') { const x = h.i % eng.C + .5, y = Math.floor(h.i / eng.C) + .5; for (let k = 0; k < 8; k++) particles.push({ x, y, vx: (Math.random() - .5) * 7, vy: (Math.random() - .8) * 6, t: 0, life: .6, color: '#e6f2fc', size: 3 + Math.random() * 3, img: 'ice', rot: Math.random() * 6 }); }
             for (const bm of ev.beams) { beams.push({ ...bm, t: 0 }); if (bm.kind === 'bb') flashes.push({ t: 0 }); }
             syncSprites(false);
-            for (const c of ev.created) { const s = sprites.get(c.candy.id); if (s) s.scale = .2; }
+            for (const c of ev.created) {
+              const s = sprites.get(c.candy.id); if (s) s.scale = .2;
+              const x = c.i % eng.C + .5, y = Math.floor(c.i / eng.C) + .5;
+              for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2; particles.push({ x, y, vx: Math.cos(a) * 3, vy: Math.sin(a) * 3 - 1, t: 0, life: .7, color: '#fff', size: 4 + Math.random() * 3, img: 'sparkle' }); }
+            }
             if (ev.removed.length) {
               const cx = ev.removed.reduce((a, b) => a + b.i % eng.C, 0) / ev.removed.length + .5, cy = ev.removed.reduce((a, b) => a + Math.floor(b.i / eng.C), 0) / ev.removed.length + .5;
               popups.push({ text: '+' + ev.gained, x: cx, y: cy, t: 0 });
@@ -535,13 +664,14 @@
           return `還差 ${(L.stars[0] - eng.score).toLocaleString()} 分`;
         })();
         const o = overlay(won
-          ? `<h3>過關！</h3><div class="m3-stars big win">${[0, 1, 2].map(k => `<span class="${k < stars ? 'on' : ''}" style="animation-delay:${k * .25}s">★</span>`).join('')}</div>
+          ? `<div class="m3-stars big win">${starsHTML(stars, 'pop')}</div>
              <p class="m3-final">${eng.score.toLocaleString()} 分</p>
              ${P.best[n] === eng.score && prev ? '<p class="m3-small">新紀錄！</p>' : ''}
              ${earned ? `<p class="m3-earn">+${earned} 平台點數</p>` : '<p class="m3-small">（星數沒有增加，不再加點）</p>'}
              <div class="m3-btns"><button class="btn ghost" data-a="map">地圖</button><button class="btn ghost" data-a="retry">再玩一次</button>${n < 100 ? '<button class="btn gold" data-a="next">下一關</button>' : ''}</div>`
-          : `<h3>${eng.stuck ? '沒有可以移動的步數了' : '步數用完了'}</h3><p class="m3-goal">${left}</p><p class="m3-final">${eng.score.toLocaleString()} 分</p>
-             <div class="m3-btns"><button class="btn ghost" data-a="map">地圖</button><button class="btn gold" data-a="retry">再試一次</button></div>`);
+          : `<p class="m3-goal">${left}</p><p class="m3-final">${eng.score.toLocaleString()} 分</p>
+             <div class="m3-btns"><button class="btn ghost" data-a="map">地圖</button><button class="btn gold" data-a="retry">再試一次</button></div>`,
+          won ? '過關！' : (eng.stuck ? '沒步可走了' : '步數用完了'), won ? 'win' : 'lose');
         o.querySelector('[data-a=map]').onclick = () => showMap(n);
         o.querySelector('[data-a=retry]').onclick = () => startLevel(n);
         o.querySelector('[data-a=next]')?.addEventListener('click', () => showIntro(n + 1));
@@ -554,12 +684,13 @@
       };
     }
 
-    showMap();
-    return () => { alive = false; game?.destroy(); timers.forEach(clearTimeout); stage.classList.remove('m3-stage'); };
+    root.innerHTML = '<div class="m3-loading">糖果準備中…</div>';
+    loadArt().then(() => { if (alive) { cache.clear(); showMap(); } });
+    return () => { alive = false; game?.destroy(); timers.forEach(clearTimeout); stage.classList.remove('m3-stage'); setStageBg(null); };
   }
 
   Games.candy = {
-    id: 'candy', name: '甜心消消樂', icon: '🍬', tags: ['new', 'hot'],
+    id: 'candy', name: '甜心消消樂', icon: '🍬', tags: ['new', 'hot'], cover: 'assets/candy/brand/cover_candy.jpg',
     bg: 'linear-gradient(135deg,#ff7ab6,#ffb21e)',
     desc: '100 關三消冒險，收集星星換平台點數！',
     rule: '交換相鄰糖果，湊成 3 個以上同色就能消除。4 連做出條紋糖果、L/T 形做出包裝糖果、5 連做出彩虹糖，特殊糖果互換還有組合技。每關目標不同（分數、果凍、食材、訂單），在步數內完成就過關。首次過關 +20 點，每多一顆星 +10 點。',

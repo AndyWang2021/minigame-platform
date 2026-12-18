@@ -121,6 +121,24 @@ tools/build-levels.js       把產生的關卡合併成 levels.js
 依所需步數決定步數與星星門檻（電腦玩家過關率：1～10 關約 93%、11～50 關約 82%、51～100 關約 69%）。
 重新產生：`node tools/gen-levels.js 1 100`，再 `node tools/build-levels.js`（需要 Node.js）。
 
+### 美術圖素 `assets/candy/`
+
+75 張圖素（糖果、盤面格子、障礙、特效、介面框、地圖、各章遊戲背景、封面橫幅），
+規格與檔名見美術需求文件。資料夾分類：
+
+```
+assets/candy/candy/   糖果、條紋、包裝、彩虹糖、食材
+assets/candy/board/   格子、果凍、糖霜、鎖鏈、盤面外框與底
+assets/candy/fx/      光束、爆炸、彩虹爆發、碎片、閃光
+assets/candy/ui/      步數框、目標框、分數條、按鈕、面板、緞帶、星星、圖示
+assets/candy/map/     關卡地圖背景（5 章）、節點、章節牌、路徑點
+assets/candy/bg/      遊戲中背景（5 章）
+assets/candy/brand/   遊戲大廳封面、首頁橫幅
+```
+
+要換圖：用同檔名直接覆蓋即可（建議維持原尺寸、透明背景）。
+任何一張圖載入失敗時，遊戲會自動改用程式畫的版本，不會壞掉。
+
 ## 點數規則
 
 | 項目 | 規則 |
@@ -147,6 +165,7 @@ js/games/*.js       各個小遊戲（match3/ 是甜心消消樂）
 tools/              關卡產生與校正工具（Node.js）
 js/pet/             電子寵物兔吉
 assets/pet/         兔吉圖片
+assets/candy/       甜心消消樂美術圖素
 data/accounts.csv   帳號清單
 ```
 
