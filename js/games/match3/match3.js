@@ -29,6 +29,7 @@
     rainbow: { name: '開局彩虹糖', icon: '🌈', price: 50 },
     combo: { name: '開局條紋＋包裝', icon: '🍬', price: 40 }
   };
+  const boostIcon = k => art('booster_' + k) ? `<img src="${artURL(ART_FILES['booster_' + k])}" alt="">` : BOOST[k].icon;
   const CONTINUE_PRICE = [60, 120, 180];          // 同一局第 1、2、3 次以後續關的價格
   const myPoints = () => Store.current()?.points ?? 0;
   const petSay = (emote, line, ms) => { if (typeof Pet !== 'undefined' && Pet.react) Pet.react(emote, line, ms); };
@@ -48,6 +49,8 @@
     fx_particle: 'fx/fx_particle.png', fx_ice_shard: 'fx/fx_ice_shard.png', fx_sparkle: 'fx/fx_sparkle.png', map_path_dot: 'map/map_path_dot.png'
   };
   Object.values(TEXT_ART).forEach(k => { ART_FILES[k] = `text/${k}.png`; });
+  ['hammer', 'swap', 'plus3', 'rainbow', 'combo'].forEach(k => { ART_FILES['booster_' + k] = `ui/booster_${k}.png`; });
+  ART_FILES.logo_title = 'brand/logo_title.png';
   COLOR_KEYS.forEach(c => {
     ART_FILES[`candy_${c}`] = `candy/candy_${c}.png`;
     ART_FILES[`candy_${c}_stripe_h`] = `candy/candy_${c}_stripe_h.png`;
@@ -225,7 +228,7 @@
       const total = Object.values(P.stars).reduce((a, b) => a + b, 0);
       const maxOpen = isAdmin() ? 100 : Math.min(100, P.max);
       setStageBg(null);
-      let html = `<div class="m3-maphead"><h2>🍬 甜心消消樂</h2><div class="m3-headr">${soundBtn()}<div class="m3-total"><span class="m3-star on"></span>${total} / 300</div></div></div>`;
+      let html = `<div class="m3-maphead"><h2>${art('logo_title') ? `<img class="m3-logo" src="${artURL(ART_FILES.logo_title)}" alt="甜心消消樂">` : '🍬 甜心消消樂'}</h2><div class="m3-headr">${soundBtn()}<div class="m3-total"><span class="m3-star on"></span>${total} / 300</div></div></div>`;
       if (isAdmin()) html += `<p class="m3-note">管理員帳號：所有關卡已解鎖</p>`;
       for (let ch = 0; ch < 5; ch++) {
         html += `<div class="m3-chapter m3-ch${ch + 1}" style="background-image:url(${artURL(`map/map_bg_ch${ch + 1}.jpg`)})"><div class="m3-chname">第 ${ch + 1} 章・${CHAPTERS[ch]}<span>${ch * 20 + 1}–${ch * 20 + 20} 關</span></div><div class="m3-path">`;
@@ -284,7 +287,7 @@
         ${L.goal.type !== 'score' ? '<p class="m3-small">完成目標就過關（一星），分數越高星星越多</p>' : ''}
         ${P.best[n] ? `<p class="m3-small">最高分 ${P.best[n].toLocaleString()}</p>` : ''}
         <div class="m3-pre"><p class="m3-small">開局道具（可多選，按「開始」才扣點數）</p>
-          <div class="m3-prelist">${['plus3', 'rainbow', 'combo'].map(k => `<button class="m3-pb" data-b="${k}" type="button"><span class="ic">${BOOST[k].icon}</span><span class="nm">${BOOST[k].name}</span><small>${BOOST[k].price} 點</small></button>`).join('')}</div>
+          <div class="m3-prelist">${['plus3', 'rainbow', 'combo'].map(k => `<button class="m3-pb" data-b="${k}" type="button"><span class="ic">${boostIcon(k)}</span><span class="nm">${BOOST[k].name}</span><small>${BOOST[k].price} 點</small></button>`).join('')}</div>
           <p class="m3-small" id="m3-precost"></p></div>
         <div class="m3-btns"><button class="btn ghost" data-a="map">地圖</button><button class="btn gold" data-a="go">開始</button></div>`, `第 ${n} 關`);
       const pre = new Set();
@@ -337,7 +340,7 @@
           </div>
           <div class="m3-boardwrap"><canvas class="m3-canvas"></canvas><div class="m3-banner" id="m3-banner"></div></div>
           <div class="m3-tools">
-            ${['hammer', 'swap'].map(k => `<button class="m3-tool" data-t="${k}" type="button" title="${BOOST[k].tip}"><span class="ic">${BOOST[k].icon}</span><b>${BOOST[k].short}</b><small>${BOOST[k].price} 點</small></button>`).join('')}
+            ${['hammer', 'swap'].map(k => `<button class="m3-tool" data-t="${k}" type="button" title="${BOOST[k].tip}"><span class="ic">${boostIcon(k)}</span><b>${BOOST[k].short}</b><small>${BOOST[k].price} 點</small></button>`).join('')}
             <span class="m3-mypts">你的點數 <b id="m3-pts">${myPoints().toLocaleString()}</b></span>
           </div>
           <p class="m3-goalline" id="m3-goalline">${goalText(L)}</p>
@@ -352,7 +355,7 @@
         tool = t; toolSel = -1; selected = -1;
         root.querySelectorAll('.m3-tool').forEach(b => b.classList.toggle('on', b.dataset.t === t));
         root.querySelector('.m3-boardwrap').classList.toggle('m3-aiming', !!t);
-        $line.textContent = t ? `${BOOST[t].icon} ${BOOST[t].tip}（再按一次道具取消）` : goalText(L);
+        $line.textContent = t ? `${BOOST[t].tip}（再按一次道具取消）` : goalText(L);
         $line.classList.toggle('tool', !!t);
       };
       root.querySelectorAll('.m3-tool').forEach(b => b.onclick = () => {
