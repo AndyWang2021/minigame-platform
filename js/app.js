@@ -73,9 +73,10 @@ function gameCard(g) {
 }
 // 卡片牆用的遊戲卡：有封面圖的用圖，沒有的用漸層＋圖示；big = 佔 2×2
 function gameTile(g, big = false) {
+  const art = g.cover || ArcadeCovers[g.id];
   const tag = g.tags.includes('new') ? '最新上市' : '熱門推薦';
   return `<a class="tile ${big ? 'big' : ''}" href="#/play/${g.id}" style="--tbg:${g.bg}">
-    <div class="tile-art" style="${g.cover ? `background-image:url(${g.cover})` : ''}">${g.cover ? '' : g.icon}</div>
+    <div class="tile-art" style="${art ? `background-image:url(${art})` : ''}">${art ? '' : g.icon}</div>
     <span class="tile-tag">${tag}</span>${g.cost ? `<span class="tile-pts">${g.cost} 點</span>` : ''}
     <div class="tile-name">${esc(g.name)}${big ? `<small>${esc(g.desc)}</small>` : ''}</div></a>`;
 }
@@ -294,32 +295,86 @@ const pages = {
   play(id) {
     const g = Games[id];
     if (!g) return pages.notfound();
-    // 全畫面遊戲：蓋滿整個視窗，網站頂欄／頁尾先藏起來；左上角返回、右上角點數
+    const windowed = id !== 'candy';
+    const anchor = view().querySelector('a[href="#/play/'+id+'"]');
+    const returnTo = anchor && view().querySelector('.carousel') ? '#/' : '#/games';
+    const scrollY = window.scrollY;
+    if (windowed && !anchor) pages.games();
+    const blocked = windowed ? $$('.header, #view, .side-tab, .footer').filter(el => !el.inert) : [];
+    blocked.forEach(el => el.inert = true);
+    document.body.classList.toggle('mini-on', windowed);
+    const host = windowed ? document.createElement('div') : view();
+    if (windowed) {
+      host.className = 'mini-shade';
+      host.setAttribute('role','dialog');
+      host.setAttribute('aria-label',g.name);
+      document.body.appendChild(host);
+    }
     document.body.classList.add('arcade-on');
-    view().innerHTML = `<div class="arcade" data-game="${g.id}" style="--gbg:${g.bg}">
+    host.innerHTML = `<div class="arcade" data-game="${g.id}" style="--gbg:${g.bg}">
       <div class="arcade-bar"><button class="round-btn" id="arcBack" title="返回遊戲大廳" aria-label="返回">${ICON_BACK}</button>
         <span class="arc-pts" id="arcPts"></span></div>
       <div class="stage" id="stage"></div></div>`;
     const stage = $('#stage');
-    let stop = null, backFn = null;
-    $('#arcBack').onclick = () => { if (backFn) backFn(); else location.hash = '#/games'; };
+    let stop = null, backFn = null, finished, closed = false;
+    const exit = () => { location.hash = returnTo; };
+    const escape = e => {
+      if (e.key !== 'Escape' || $('#login-modal').classList.contains('on')) return;
+      if (host.classList.contains('expanded')) host.querySelector('.mini-expand').click();
+      else exit();
+    };
+    if (windowed) {
+      const close = $('#arcBack');
+      close.textContent = '×';
+      close.title = '關閉遊戲';
+      close.setAttribute('aria-label',close.title);
+      const expand = document.createElement('button');
+      expand.className = 'round-btn mini-expand';
+      const label = big => {
+        expand.textContent = big ? '↙' : '⛶';
+        expand.title = big ? '還原視窗' : '放大遊戲';
+        expand.setAttribute('aria-label',expand.title);
+        expand.setAttribute('aria-pressed',String(big));
+      };
+      label(false);
+      expand.onclick = () => {
+        label(host.classList.toggle('expanded'));
+        window.dispatchEvent(new Event('resize'));
+      };
+      close.before(expand);
+      window.addEventListener('keydown',escape);
+    }
+    $('#arcBack').onclick = () => { if (backFn) backFn(); else exit(); };
     const showPts = () => { const el = $('#arcPts'); if (!el) return; const u = Store.current(); el.innerHTML = u ? `<i class="coin"></i>${u.points.toLocaleString()}` : ''; el.hidden = !u || !!g.ownBar; };
     window.addEventListener('points:change', showPts); showPts();
     const startScreen = (result) => {
+      if (closed) return;
       stop?.(); stop = null; backFn = null;
       const title = g.logo ? `<img class="arc-logo" src="${g.logo}" alt="${esc(g.name)}">` : `<div class="ico">${g.icon}</div><h1 class="arc-title">${esc(g.name)}</h1>`;
       stage.innerHTML = `<div class="start-screen">${result || title}
         <p class="rule">${esc(g.rule)}</p>
         <button class="play-btn" id="go">${result ? '再玩一次' : '開始'}</button></div>`;
+      g.decorateStart?.(stage);
+      if (windowed) {
+        const icon = stage.querySelector('.ico');
+        if (!result && ArcadeCovers[id]) icon.innerHTML = '<img class="mini-cover" alt="" src="'+ArcadeCovers[id]+'">';
+        stage.scrollTop = 0;
+        $('#go').focus({preventScroll:true});
+      }
       $('#go').onclick = () => {
         if (!requireLogin(() => location.hash === `#/play/${id}` && $('#go')?.click())) return;
         stage.innerHTML = '<div class="hud" id="hud"></div>';
         Store.countPlay();
         stop = g.mount(stage, api);
+        if (windowed) api.react('happy', ({
+          memory:'找出相同的兩張牌！', whack:'地鼠出來囉！', snake:'快去吃蘋果！',
+          wheel:'祝你好手氣！', drift:'轉彎時要小心喔！'
+        })[id]);
       };
     };
     const api = {
-      setHud: html => { const h = $('#hud'); if (h) h.innerHTML = html; },
+      react: (face,line) => { if (!closed) Pet.react(face,line,1600); },
+      setHud: html => { if (closed) return; const h = $('#hud'); if (h) h.innerHTML = html; },
       // 遊戲可以改左上角返回鍵要做什麼（例如回關卡地圖）；傳 null 恢復成回遊戲大廳
       setBack: fn => { backFn = fn || null; },
       earn: (p, reason) => Store.addPoints(p, reason || `${g.name} 獲得`),
@@ -329,19 +384,36 @@ const pages = {
       },
       toast,
       finish: (summary, points) => {
+        if (closed) return;
+        if (!points) api.react('sad','差一點！再來一次吧！');
         if (points > 0) Store.addPoints(points, `${g.name}：${summary}`);
-        setTimeout(() => startScreen(`<div class="ico">🏆</div><h1 class="arc-title">遊戲結束</h1>
+        finished = setTimeout(() => startScreen(`<div class="ico">🏆</div><h1 class="arc-title">遊戲結束</h1>
           <p class="arc-sum">${esc(summary)}</p><p class="arc-earn">+${points} 點</p>`), 400);
       }
     };
     startScreen();
-    return () => { stop?.(); document.body.classList.remove('arcade-on'); window.removeEventListener('points:change', showPts); };
+    return () => {
+      closed = true;
+      clearTimeout(finished);
+      stop?.();
+      window.removeEventListener('keydown',escape);
+      window.removeEventListener('points:change',showPts);
+      if (windowed) {
+        host.remove();
+        blocked.forEach(el => el.inert = false);
+        if (location.hash === returnTo && anchor) requestAnimationFrame(() => window.scrollTo(0,scrollY));
+      }
+      document.body.classList.remove('arcade-on','mini-on');
+    };
   },
 
   shop() {
     const tabs = { all: '全部', ...SlotNames };
     view().innerHTML = `<section class="section">${sectionHead('Point Mall', '點數商城')}
-      <p style="color:var(--muted);margin-top:-6px">玩遊戲、發文賺點數，兌換的道具會顯示在<a href="#/forum" style="color:var(--primary);font-weight:700">討論區</a>的頭像與名片上。兌換後到「會員中心 → 我的裝扮」切換。</p>
+      <div class="shop-intro">
+        ${nameCard(Store.current()?.account || '訪客', {sub:'目前名片', size:54})}
+        <div><b>打造你的討論區名片</b><p>先試戴喜歡的道具，兌換後到<a href="#/member">我的裝扮</a>切換。</p></div>
+      </div>
       <div class="tabs">${Object.entries(tabs).map(([k, v]) => `<button data-k="${k}">${v}</button>`).join('')}</div>
       <div class="grid" id="items"></div></section>`;
     const show = k => {
@@ -350,7 +422,7 @@ const pages = {
       bindShop();
     };
     $$('.tabs button').forEach(b => b.onclick = () => show(b.dataset.k));
-    show('all');
+    show(Object.hasOwn(tabs, location.hash.split('/')[2]) ? location.hash.split('/')[2] : 'all');
   },
 
   member() {
@@ -365,25 +437,30 @@ const pages = {
     const ownEq = (Store.current().equip) || {};
     view().innerHTML = `<section class="section">${sectionHead('Member Center', '會員中心')}
       <div class="member-top">
-        <div class="panel">${nameCard(u.account, { size: 64, sub: u.role === 'admin' ? '管理員' : '玩家' })}
-          <div style="display:flex;gap:30px;margin-top:16px;align-items:flex-end;flex-wrap:wrap">
-            <div><div style="color:var(--muted);font-weight:700">目前點數</div><div class="big-points">${fmt(u.points)}</div></div>
-            <div style="color:var(--muted);font-size:14px">累計遊玩 ${u.plays} 次・擁有道具 ${mine.length} 件</div></div></div>
-        <div class="panel" style="display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;text-align:center">
-          <div style="font-size:48px">📅</div><b style="font-size:18px">每日簽到</b><span style="color:var(--muted);font-size:14px">每天可領 50 點</span>
+        <div class="panel player-card">${nameCard(u.account, {size:72, sub:u.role === 'admin' ? '管理員' : '玩家'})}
+          <div class="player-stats">
+            <div>目前點數<strong><i class="coin"></i>${fmt(u.points)}</strong></div>
+            <div>累計遊玩<strong>${fmt(u.plays)}</strong></div>
+            <div>擁有道具<strong>${mine.length}</strong></div>
+          </div>
+        </div>
+        <div class="panel daily-reward">
+          <div class="reward-icon" aria-hidden="true">${can ? '🎁' : '✓'}</div>
+          <div><b>每日簽到</b><p>${can ? '每天可領 50 點' : '明天再來領取獎勵'}</p></div>
           <button class="btn gold" id="checkin" ${can ? '' : 'disabled'}>${can ? '簽到領 50 點' : '今天已簽到'}</button></div>
       </div>
-      <div class="panel" style="margin-top:18px"><h3>我的裝扮</h3>
+      <div class="panel wardrobe"><h3>我的裝扮</h3>
         <p style="color:var(--muted);font-size:14px;margin-top:-6px">點一下裝備，再點一次卸下。裝扮會顯示在討論區的文章與回覆。</p>
-        ${Object.entries(SlotNames).map(([slot, nm]) => {
+        <div class="closet">${Object.entries(SlotNames).map(([slot, nm]) => {
           const items = ShopItems.filter(i => i.slot === slot && mine.includes(i.id));
           return `<div class="inv-slot"><h4>${nm}</h4><div class="inv-items">${items.length ? items.map(i =>
             `<button class="inv-item ${ownEq[slot] === i.id ? 'on' : ''}" data-slot="${slot}" data-id="${i.id}">${itemPreviewSmall(i)}${esc(i.label || i.name)}</button>`).join('')
-            : `<span style="color:var(--muted);font-size:14px">還沒有${nm}，<a href="#/shop" style="color:var(--primary);font-weight:700">去商城看看</a></span>`}</div></div>`;
+            : `<a class="find-item" href="#/shop/${slot}">＋ 挑選${nm} ›</a>`}</div></div>`;
         }).join('')}
+        </div>
         ${!Object.values(ownEq).some(Boolean) && Object.values(eq).some(Boolean) ? '<p style="color:var(--muted);font-size:13px">目前顯示的是這個 DEMO 帳號的預設裝扮，裝備任一自己的道具後就會換成你的設定。</p>' : ''}
       </div>
-      <div class="panel" style="margin-top:18px"><h3>點數紀錄</h3>
+      <div class="panel ledger"><h3>點數紀錄</h3>
         ${u.history.length ? `<table><tr><th>時間</th><th>內容</th><th>變動</th><th>餘額</th></tr>
           ${u.history.slice(0, 50).map(h => `<tr><td>${new Date(h.time).toLocaleString('zh-TW', { hour12: false })}</td><td>${esc(h.reason)}</td>
           <td class="${h.delta >= 0 ? 'plus' : 'minus'}">${h.delta >= 0 ? '+' : ''}${h.delta}</td><td>${fmt(h.balance)}</td></tr>`).join('')}</table>`
@@ -463,13 +540,34 @@ function itemPreviewSmall(it) {
 }
 function shopCard(it) {
   const owned = Store.owns(it.id);
-  return `<div class="shop-card"><div class="preview">${itemPreview(it)}</div>
+  return `<div class="shop-card"><button class="preview" data-fit="${it.id}" aria-label="試戴${esc(it.name)}">${itemPreview(it)}<span class="try-label">試戴</span></button>
     <span class="slot">${SlotNames[it.slot]}</span><b>${esc(it.name)}</b>
     <div class="price">${fmt(it.price)} 點</div>
-    ${owned ? '<span class="owned">✓ 已擁有</span>' : `<button class="btn small" data-buy="${it.id}">兌換</button>`}</div>`;
+    ${owned ? '<a href="#/member" class="owned">✓ 已擁有</a>' : `<button class="btn small" data-buy="${it.id}">兌換</button>`}</div>`;
 }
 function pickShowcase() { return ['av-fox', 'fr-gold', 'ti-forum', 'bg-night'].map(itemById); }
 function bindShop() {
+  $$('[data-fit]').forEach(btn => btn.onclick = () => {
+    const it = itemById(btn.dataset.fit);
+    const acct = Store.current()?.account || '訪客';
+    const dialog = document.createElement('dialog');
+    dialog.className = 'fitting';
+    dialog.setAttribute('aria-label', '試戴預覽');
+    dialog.innerHTML = `<h3>試戴預覽</h3>
+      ${nameCard(acct, {equip:{...Store.equipOf(acct), [it.slot]:it.id}, size:64, sub:'討論區名片'})}
+      <p>${esc(it.name)} · ${fmt(it.price)} 點</p>
+      <form method="dialog"><button class="btn ghost">關閉</button>
+      ${Store.owns(it.id) ? '<a class="btn gold" href="#/member">我的裝扮</a>' : '<button class="btn gold" value="buy">兌換</button>'}</form>`;
+    document.body.append(dialog);
+    const dismiss = () => dialog.close();
+    window.addEventListener('hashchange', dismiss, {once:true});
+    dialog.onclose = () => {
+      window.removeEventListener('hashchange', dismiss);
+      dialog.remove();
+      if (dialog.returnValue === 'buy') btn.closest('.shop-card')?.querySelector('[data-buy]')?.click();
+    };
+    dialog.showModal();
+  });
   $$('[data-buy]').forEach(b => b.onclick = () => {
     if (!requireLogin(() => route())) return;
     const it = itemById(b.dataset.buy);
@@ -489,7 +587,7 @@ function route() {
   cleanup = fn(arg) || null;
   renderHeader();
   $('#nav').classList.remove('open');
-  window.scrollTo(0, 0);
+  if (!document.body.classList.contains('mini-on')) window.scrollTo(0, 0);
 }
 
 /* ---------- 啟動 ---------- */

@@ -16,6 +16,7 @@ Games.whack = {
       h.onpointerdown = () => {
         if (i !== active) return;
         hits++; active = -1;
+        if (hits === 1 || hits % 5 === 0) api.react('happy', hits === 1 ? '打中了！' : '已經打中 '+hits+' 隻！');
         h.classList.remove('up'); h.classList.add('hit');
         setTimeout(() => h.classList.remove('hit'), 200);
         hud();

@@ -26,6 +26,7 @@ Games.memory = {
         if (a.textContent === c.textContent) {
           setTimeout(() => {
             a.classList.add('done'); c.classList.add('done'); open = []; lock = false; matched++; hud();
+            if (matched < 8) api.react('love', matched === 7 ? '最後一對！' : '配對成功！');
             if (matched === 8) {
               const pts = Math.max(20, 100 - Math.max(0, moves - 16) * 4);
               const sec = Math.round((Date.now() - t0) / 1000);

@@ -35,6 +35,10 @@
           max-width:190px;width:max-content;text-align:center;box-shadow:0 4px 12px rgba(0,0,0,.12);pointer-events:none}
         .bubble.on{opacity:1;transform:translateX(calc(-50% + var(--dx,0px))) scale(1)}
         .bubble::after{content:"";position:absolute;left:calc(50% - var(--dx,0px));bottom:-8px;width:12px;height:12px;background:#fff;border:2px solid #2b2e38;border-top:0;border-left:0;transform:translateX(-50%) rotate(45deg)}
+        @media(max-width:999px), (max-height:600px){
+          :host([playing]) .bubble{left:auto;right:100%;bottom:16%;transform:none;max-width:min(210px,62vw);font-size:12px;padding:5px 9px}
+          :host([playing]) .bubble::after{left:100%;bottom:10px;transform:translateX(-50%) rotate(-45deg)}
+        }
       </style>
       <div class="mover"><div class="bubble" role="status" aria-live="polite"></div>
         <canvas width="900" height="1180"></canvas>

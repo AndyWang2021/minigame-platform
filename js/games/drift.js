@@ -1,5 +1,18 @@
 // 甜甜快遞：按住往右、放開往左，載著甜點沿著彎彎曲曲的巧克力路一直開，掉出路面就結束
 // 3D 畫面用 three.js（js/vendor/three.min.js，MIT 授權），所有物件都是程式組出來的，不需要模型檔
+// file:// 無法使用 ES 模組，改用同版本的傳統腳本。
+function loadDriftThree() {
+  if (location.protocol !== 'file:') return import(new URL('js/vendor/three.min.js', document.baseURI).href);
+  if (window.DriftThree) return Promise.resolve(window.DriftThree);
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'js/vendor/three.file.min.js';
+    script.onload = () => resolve(window.DriftThree);
+    script.onerror = () => reject(new Error('無法讀取 ' + script.src));
+    document.head.appendChild(script);
+  });
+}
+
 Games.drift = {
   id: 'drift', name: '甜甜快遞', icon: '🚚', tags: ['new'],
   bg: 'linear-gradient(160deg,#7fe3c4,#3cb9a0)',
@@ -18,13 +31,19 @@ Games.drift = {
     let best = 0; try { best = +localStorage.getItem(BEST_KEY) || 0; } catch {}
     $best.textContent = best ? `最佳 ${best} 分` : '';
     const sfx = (n, a) => { if (typeof Match3Sfx !== 'undefined') Match3Sfx.play(n, a); };
-    let alive = true, raf = 0, cleanupFns = [];
+    let cheered = false, alive = true, raf = 0, cleanupFns = [];
 
-    import(new URL('js/vendor/three.min.js', document.baseURI).href).then(T => {
+    loadDriftThree().then(T => {
       if (!alive) return;
-      stage.querySelector('#drLoad').remove();
       run(T);
-    }).catch(err => { console.error(err); const l = stage.querySelector('#drLoad'); if (l) l.textContent = '3D 畫面載入失敗，請重新整理'; });
+      wrap.querySelector('#drLoad').remove();
+    }).catch(err => {
+      if (!alive) return;
+      console.error(err);
+      wrap.querySelector('#drLoad').textContent = /WebGL/i.test(err.message)
+        ? '無法啟動 WebGL，請檢查瀏覽器的圖形加速設定'
+        : '3D 畫面載入失敗，請確認 js/vendor 內的檔案完整';
+    });
 
     function run(T) {
       /* ---------- 場景 ---------- */
@@ -180,6 +199,7 @@ Games.drift = {
           for (let i = deco.length - 1; i >= 0; i--) if (deco[i].position.z < z - 16) { scene.remove(deco[i]); deco.splice(i, 1); }
           for (let i = candies.length - 1; i >= 0; i--) if (candies[i].position.z < z - 16) { scene.remove(candies[i]); candies.splice(i, 1); }
           $score.textContent = score();
+          if (!cheered && score() >= 10) { cheered = true; petSay('happy','穩穩的，繼續開！'); }
         } else if (over) {
           fallT += dt; vy -= 18 * dt; y = Math.max(-1, y + vy * dt); if (y <= -1) vy = 0;
           x += Math.sin(heading) * speed * dt * .6; z += Math.cos(heading) * speed * dt * .6;

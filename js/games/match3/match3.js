@@ -228,7 +228,9 @@
     const isAdmin = () => Store.current()?.role === 'admin';
 
     /* ---------- 關卡地圖 ---------- */
+    const pathObserver = new ResizeObserver(() => { if (alive) drawPaths(); });
     function showMap(focus) {
+      pathObserver.disconnect();
       game?.destroy(); game = null;
       api.setBack?.(null);                           // 地圖頁的返回鍵回遊戲大廳
       const P = loadProgress();
@@ -241,14 +243,15 @@
         ${isAdmin() ? '<p class="m3-note">管理員帳號：所有關卡已解鎖</p>' : ''}
         <div class="m3-total"><span class="m3-star on"></span>${total} / 300</div>
         <div class="m3-ctrl">${soundBtn()}</div>
+        <button type="button" class="sugar-next">第 ${Math.min(P.max,100)} 關 ▸</button>
       </aside><div class="m3-chapters">`;
       for (let ch = 0; ch < 5; ch++) {
         html += `<div class="m3-chapter m3-ch${ch + 1}" style="background-image:url(${artURL(`map/map_bg_ch${ch + 1}.jpg`)})"><div class="m3-chname">第 ${ch + 1} 章・${CHAPTERS[ch]}<span>${ch * 20 + 1}–${ch * 20 + 20} 關</span></div><div class="m3-path">`;
         for (let k = 0; k < 20; k++) {
-          const n = ch * 20 + k + 1, row = Math.floor(k / 5), col = row % 2 ? 4 - k % 5 : k % 5;
+          const n = ch * 20 + k + 1, row = Math.floor(k / 4), col = row % 2 ? 3 - k % 4 : k % 4;
           const st = P.stars[n] || 0, open = n <= maxOpen, cur = n === Math.min(P.max, 100) && !isAdmin();
-          html += `<button class="m3-node ${open ? '' : 'locked'} ${cur ? 'current' : ''} ${st ? 'done' : ''}" style="grid-row:${row + 1};grid-column:${col + 1}" data-n="${n}" ${open ? '' : 'disabled'}>
-            <b>${open ? n : ''}</b>${open ? `<i>${starsHTML(st, 'mini')}</i>` : ''}</button>`;
+          html += `<button class="m3-node ${open ? '' : 'locked'} ${cur ? 'current' : ''} ${st ? 'done' : ''}" aria-label="第 ${n} 關，${open ? st + ' 顆星' : '未解鎖'}" style="grid-row:${row + 1};grid-column:${col + 1};--bend:${[0,-1,1,0][col]*(row%2?-1:1)}" data-n="${n}" ${open ? '' : 'disabled'}>
+            <b>${open ? n : ''}</b>${n%5===0 ? '<span class="sugar-marker">'+n+'</span>' : ''}${open ? `<i>${starsHTML(st, 'mini')}</i>` : ''}</button>`;
         }
         html += `</div></div>`;
       }
@@ -257,9 +260,12 @@
       root.classList.add('m3-wide');
       bindSound(root);
       root.querySelectorAll('.m3-node:not(.locked)').forEach(b => b.onclick = () => { sfx('click'); showIntro(+b.dataset.n); });
+      root.querySelector('.sugar-next').onclick = () => root.querySelector('[data-n="'+Math.min(P.max,100)+'"]').click();
+      pathObserver.observe(root.querySelector('.m3-chapters'));
       requestAnimationFrame(drawPaths);
       const target = root.querySelector(`[data-n="${focus || Math.min(P.max, 100)}"]`);
-      target?.scrollIntoView({ block: 'center' });
+      if (target?.dataset.n === '1') root.closest('.arcade')?.scrollTo({top:0});
+      else target?.scrollIntoView({ block: 'center' });
     }
 
     // 關卡之間的路徑小圓點（照關卡順序連起來）
@@ -271,6 +277,7 @@
         const pos = nodes.map(nd => [nd.offsetLeft + nd.offsetWidth / 2, nd.offsetTop + nd.offsetHeight / 2]);
         for (let k = 0; k + 1 < pos.length; k++) {
           const [x1, y1] = pos[k], [x2, y2] = pos[k + 1], len = Math.hypot(x2 - x1, y2 - y1), n = Math.max(1, Math.round(len / 22) - 2);
+          if (len < 1) continue;
           for (let j = 1; j <= n; j++) {
             const f = .5 + (j - (n + 1) / 2) * (22 / len);
             const d = document.createElement('i'); d.className = 'm3-dot';
@@ -328,6 +335,7 @@
     }
 
     function createGame(n, pre = []) {
+      pathObserver.disconnect();
       root.classList.remove('m3-wide');            // 遊戲畫面維持原本寬度，只有地圖頁用左右兩欄
       const L = Match3Levels[n - 1];
       const eng = new Match3(L);
@@ -344,7 +352,7 @@
         <div class="m3-game">
           <div class="m3-corner">${soundBtn()}<button class="round-btn" data-a="retry" title="重來這一關" aria-label="重來"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg></button></div>
           <div class="m3-head">
-            <div class="m3-bigscore" id="m3-score">0</div>
+            <span class="sugar-score-label">目前分數</span><div class="m3-bigscore" id="m3-score">0</div>
             <div class="m3-strip">
               <span class="m3-pill">第 ${n} 關</span>
               <span class="m3-pill m3-moves">剩 <b id="m3-moves">${eng.movesLeft}</b> 步</span>
@@ -354,10 +362,10 @@
           </div>
           <div class="m3-boardwrap"><canvas class="m3-canvas"></canvas><div class="m3-banner" id="m3-banner"></div></div>
           <div class="m3-tools">
-            ${['hammer', 'swap'].map(k => `<button class="m3-tool" data-t="${k}" type="button" title="${BOOST[k].tip}" aria-label="${BOOST[k].name}"><span class="ic">${boostIcon(k)}</span><small>${BOOST[k].price}</small></button>`).join('')}
+            ${['hammer', 'swap'].map(k => `<button class="m3-tool" data-t="${k}" type="button" title="${BOOST[k].tip}" aria-label="${BOOST[k].name}"><span class="ic">${boostIcon(k)}</span><span class="sugar-tool-name">${BOOST[k].short}</span><small>${BOOST[k].price} 點</small></button>`).join('')}
             <span class="m3-mypts"><i class="coin"></i><b id="m3-pts">${myPoints().toLocaleString()}</b></span>
           </div>
-          <p class="m3-goalline" id="m3-goalline">${goalText(L)}</p>
+          <div class="sugar-hint"><p class="m3-goalline" id="m3-goalline" role="status">${goalText(L)}</p></div>
         </div>`;
       api.setBack?.(() => showMap(n));               // 左上角返回鍵：遊戲中回地圖
       root.querySelector('[data-a=retry]').onclick = () => { if (!busy || eng.over) startLevel(n); };
@@ -367,7 +375,7 @@
       const $line = root.querySelector('#m3-goalline');
       const setTool = t => {
         tool = t; toolSel = -1; selected = -1;
-        root.querySelectorAll('.m3-tool').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+        root.querySelectorAll('.m3-tool').forEach(b => { b.classList.toggle('on', b.dataset.t === t); b.setAttribute('aria-pressed', String(b.dataset.t === t)); });
         root.querySelector('.m3-boardwrap').classList.toggle('m3-aiming', !!t);
         $line.textContent = t ? `${BOOST[t].tip}（再按一次道具取消）` : goalText(L);
         $line.classList.toggle('tool', !!t);
@@ -403,12 +411,15 @@
       const wrap = root.querySelector('.m3-boardwrap');
       let S = 48, padB = 0, dpr = 1;
       function layout() {
-        const avail = Math.min((root.clientWidth || 520) - 44, 600);   // 扣掉盤面外框
+        const desktop = matchMedia('(min-width:1000px) and (min-height:580px)').matches;
+        const frame = matchMedia('(max-width:600px)').matches ? 32 : 52;
+        const avail = Math.min(root.clientWidth - (desktop ? 460 : 0) - frame, 600);   // 扣掉盤面外框
         // 高度也要塞得下：扣掉頁首、上方列、HUD、盤面框和下方說明
-        const head = root.querySelector('.m3-head'), tools = root.querySelector('.m3-tools'), line = root.querySelector('.m3-goalline');
-        const fixed = 74 + (head ? head.offsetHeight : 120) + (tools ? tools.offsetHeight : 60) + (line ? line.offsetHeight : 30) + 70;
-        const availH = (window.innerHeight || 900) - fixed;
-        S = Math.max(30, Math.min(66, Math.floor(avail / eng.C), Math.floor(availH / (eng.R + .4))));
+        const head = root.querySelector('.m3-head'), tools = root.querySelector('.m3-tools'), line = root.querySelector('.sugar-hint');
+        const fixed = 74 + head.offsetHeight + tools.offsetHeight + Math.max(32,line.offsetHeight) + frame + 76;
+        const availH = window.innerHeight - (desktop ? 224 : fixed);
+        // The frame's width is fixed by CSS, independent of canvas pixels.
+        S = Math.max(22, Math.min(66, Math.floor(avail / eng.C), Math.floor(availH / (eng.R + .4))));
         padB = eng.ingTotal ? Math.round(S * .35) : 4;
         dpr = Math.min(2, devicePixelRatio || 1);
         cv.width = eng.C * S * dpr; cv.height = (eng.R * S + padB) * dpr;
@@ -833,7 +844,7 @@
     root.innerHTML = '<div class="m3-loading">糖果準備中…</div>';
     if (typeof Match3Sfx !== 'undefined') Match3Sfx.enter();
     loadArt().then(() => { if (alive) { cache.clear(); showMap(); } });
-    return () => { alive = false; game?.destroy(); if (typeof Match3Sfx !== 'undefined') Match3Sfx.leave(); timers.forEach(clearTimeout); stage.classList.remove('m3-stage'); setStageBg(null); };
+    return () => { alive = false; pathObserver.disconnect(); game?.destroy(); if (typeof Match3Sfx !== 'undefined') Match3Sfx.leave(); timers.forEach(clearTimeout); stage.classList.remove('m3-stage'); setStageBg(null); };
   }
 
   Games.candy = {
@@ -842,6 +853,20 @@
     bg: 'linear-gradient(135deg,#ff7ab6,#ffb21e)',
     desc: '100 關三消冒險，收集星星換平台點數！',
     rule: '交換相鄰糖果，湊成 3 個以上同色就能消除。4 連做出條紋糖果、L/T 形做出包裝糖果、5 連做出彩虹糖，特殊糖果互換還有組合技。每關目標不同（分數、果凍、食材、訂單），在步數內完成就過關。首次過關 +20 點，每多一顆星 +10 點。',
+    decorateStart(stage) {
+      const screen = stage.querySelector('.start-screen');
+      const rule = screen.querySelector('.rule');
+      const dialog = document.createElement('dialog');
+      dialog.className = 'sugar-help';
+      dialog.setAttribute('aria-label','玩法說明');
+      dialog.innerHTML = '<h2>玩法說明</h2><form method="dialog"><button class="btn gold">知道了</button></form>';
+      dialog.querySelector('form').before(rule);
+      screen.append(dialog);
+      screen.insertAdjacentHTML('beforeend', '<button type="button" class="sugar-info">玩法說明</button><div class="m3-corner">'+soundBtn()+'</div>');
+      screen.querySelector('.sugar-info').onclick = () => dialog.showModal();
+      screen.querySelector('#go').textContent = '開始冒險';
+      bindSound(screen);
+    },
     mount
   };
 })();

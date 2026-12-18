@@ -50,7 +50,7 @@ Games.snake = {
       }
       snake.unshift(head);
       if (head.x === food.x && head.y === food.y) {
-        eaten++; food = place(); hud();
+        eaten++; food = place(); hud(); api.react('happy', '第 '+eaten+' 顆蘋果！');
         clearInterval(loop); loop = setInterval(step, Math.max(70, 140 - eaten * 3));
       } else snake.pop();
       draw();

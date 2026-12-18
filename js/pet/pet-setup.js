@@ -19,7 +19,7 @@ const Pet = (() => {
     pet.className = 'site-pet';
     // 直接寫在元素上：固定在「畫面」底部（不是頁面底部），就算 CSS 被快取成舊版也不會跑掉
     Object.assign(pet.style, { position: 'fixed', right: '20px', bottom: '4px', zIndex: '60' });
-    pet.setAttribute('range', 'screen');
+    pet.setAttribute('range', '0.1');
     pet.setAttribute('assets', 'assets/pet/');
     pet.addEventListener('pet:click', e => pet.say(e.detail.fly ? pick(Lines.fly) : pick(Lines.click)));
     document.body.appendChild(pet);
@@ -27,13 +27,20 @@ const Pet = (() => {
   }
   function destroy() { pet?.remove(); pet = null; }
 
+  const wide = matchMedia('(min-width: 1440px)');
+  let greeting;
   function onRoute() {
+    clearTimeout(greeting);
     if (!pet) return;
     const page = location.hash.split('/')[1] || '';
-    pet.setAttribute('motion', page === 'play' ? 'still' : 'auto');   // 玩遊戲時乖乖待在角落
+    const playing = page === 'play';
+    pet.toggleAttribute('playing', playing);
+    pet.setAttribute('motion', playing ? 'still' : wide.matches ? 'auto' : 'wave');
     const line = Lines.pages[page];
-    if (line) setTimeout(() => pet?.say(line, 2600), 500);
+    if (playing) pet.say(line, 1600);
+    else if (wide.matches && line) greeting = setTimeout(() => pet?.say(line, 2200), 500);
   }
+  wide.addEventListener('change', onRoute);
 
   window.addEventListener('hashchange', onRoute);
   window.addEventListener('points:change', e => {

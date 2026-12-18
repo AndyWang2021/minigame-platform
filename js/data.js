@@ -9,11 +9,19 @@ const Themes = [
   { id: 'night', name: '夜空藍', sw: ['#0d1020', '#2f3770', '#7c6cff'] }
 ];
 
+const ArcadeCovers = {
+  memory: 'assets/arcade/memory.jpg',
+  whack: 'assets/arcade/whack.jpg',
+  snake: 'assets/arcade/snake.jpg',
+  wheel: 'assets/arcade/wheel.jpg',
+  drift: 'assets/arcade/drift.jpg'
+};
+
 const Banners = [
   { title: '甜心消消樂 100 關上線', text: '經典三消玩法，收集星星換平台點數，全三星最多 5,000 點！', art: '🍬', bg: 'linear-gradient(120deg,#ff7ab6,#ff9a3c 60%,#ffb21e)', image: 'assets/candy/brand/banner_candy.jpg', link: '#/play/candy', cta: '馬上玩' },
-  { title: '小遊戲平台 內部 DEMO 上線', text: '登入即可遊玩，遊戲得分換成平台點數，點數可兌換討論區頭像與稱號。', art: '🎮', bg: 'linear-gradient(120deg,#ffb21e,#ff8a00 55%,#fe6a00)', link: '#/games', cta: '進入遊戲大廳' },
-  { title: '討論區開張！發文送點數', text: '每天發文前 3 篇各送 10 點、回覆前 5 則各送 3 點。', art: '💬', bg: 'linear-gradient(120deg,#ffcf3f,#ffa53a 60%,#ff7a3d)', link: '#/forum', cta: '前往討論區' },
-  { title: '幸運轉盤 最高 300 點', text: '每轉一次 20 點，試試今天的手氣。', art: '🎡', bg: 'linear-gradient(120deg,#ff9a3c,#f36b21 60%,#e2471f)', link: '#/play/wheel', cta: '去轉轉看' }
+  { title: '小遊戲平台 內部 DEMO 上線', text: '登入即可遊玩，遊戲得分換成平台點數，點數可兌換討論區頭像與稱號。', image: 'assets/arcade/lobby.jpg', bg: 'linear-gradient(120deg,#ffb21e,#ff8a00 55%,#fe6a00)', link: '#/games', cta: '進入遊戲大廳' },
+  { title: '討論區開張！發文送點數', text: '每天發文前 3 篇各送 10 點、回覆前 5 則各送 3 點。', image: 'assets/arcade/community.jpg', bg: 'linear-gradient(120deg,#ffcf3f,#ffa53a 60%,#ff7a3d)', link: '#/forum', cta: '前往討論區' },
+  { title: '幸運轉盤 最高 300 點', text: '每轉一次 20 點，試試今天的手氣。', image: 'assets/arcade/spin.jpg', bg: 'linear-gradient(120deg,#ff9a3c,#f36b21 60%,#e2471f)', link: '#/play/wheel', cta: '去轉轉看' }
 ];
 
 const NewsCats = { focus: '焦點新聞', event: '遊戲活動', system: '系統公告' };

@@ -45,6 +45,7 @@ Games.wheel = {
     btn.onclick = () => {
       if (spinning) return;
       if (!api.spend(this.cost, '幸運轉盤 消耗')) return;
+      api.react('surprised','轉呀轉！');
       spinning = true; btn.disabled = true; spins++; net -= this.cost; hud();
       const idx = pick();
       // 指針在正上方（-90°），讓 idx 扇區中心轉到那裡
@@ -60,6 +61,7 @@ Games.wheel = {
         spinning = false; btn.disabled = false;
         const win = prizes[idx];
         net += win; hud();
+        if (!win) api.react('sad','差一點點！');
         if (win > 0) api.earn(win, `幸運轉盤 獲得`);
         api.toast(win > 0 ? `🎉 獲得 ${win} 點！` : '差一點！再試一次');
       };
