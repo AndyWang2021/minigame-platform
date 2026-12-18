@@ -50,5 +50,8 @@ const Pet = (() => {
   }
   if (enabled()) (document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', create) : create());
 
-  return { enabled, set, get el() { return pet; } };
+  // 給遊戲用：兔吉做表情並說一句話（emote：happy / love / surprised / sleepy）
+  function react(emote, line, ms = 2000) { if (!pet) return; if (emote) pet.emote(emote, ms); if (line) pet.say(line, ms); }
+
+  return { enabled, set, react, get el() { return pet; } };
 })();

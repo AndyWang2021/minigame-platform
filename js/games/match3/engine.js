@@ -43,6 +43,7 @@
       this.movesLeft = level.moves;
       this.movesUsed = 0;
       this.over = false; this.won = false;
+      this.extraMoves = 0; this.boostersUsed = 0;
       const g = level.goal || { type: 'score' };
       this.goal = g;
       this.ingTotal = g.type === 'ingredients' ? g.count : 0;
@@ -207,7 +208,7 @@
     }
 
     /* ---------- 消除一個步驟 ---------- */
-    // opts: { groups, armed, swap, combo }
+    // opts: { groups, armed, swap, combo, hammer }
     *doStep(opts, cascade) {
       const removed = new Map();          // i → candy
       const jellyHit = new Set(), frostHit = new Set();
@@ -302,6 +303,9 @@
         }
       }
 
+      // 1b) 道具：棒棒糖槌子敲一格
+      if (opts.hammer != null) hit(opts.hammer);
+
       // 2) 上一輪留下的包裝糖果第二次爆炸
       for (const i of (opts.armed || [])) hit(i);
 
@@ -334,7 +338,7 @@
           if (alt == null) continue;
           p.pos = alt;
         }
-        const cd = this.newCandy(p.color, p.sp);
+        const cd = this.newCandy(p.sp === 'b' ? -1 : p.color, p.sp);
         this.grid[p.pos] = cd; created.push({ i: p.pos, candy: cd });
         gained += p.sp === 'b' ? SCORE.bomb : p.sp === 'w' ? SCORE.wrapped : SCORE.striped;
       }
@@ -450,9 +454,9 @@
       if (w(A) && w(B)) return 'ww';
       return null;
     }
-    *move(a, b) {
+    *move(a, b, free = false) {
       if (!this.canSwap(a, b)) { yield { t: 'invalid', a, b }; return false; }
-      this.movesLeft--; this.movesUsed++;
+      if (!free) { this.movesLeft--; this.movesUsed++; }
       const A = this.grid[a], B = this.grid[b];
       this.grid[a] = B; this.grid[b] = A;
       yield { t: 'swap', a, b };
@@ -466,6 +470,52 @@
       yield* this.resolve(kind ? null : { a, b, dir: sameRow ? 'h' : 'v' }, cascade);
       yield* this.afterMove();
       return true;
+    }
+    /* ---------- 道具 ---------- */
+    // 棒棒糖槌子：敲掉一顆糖果（特殊糖果會被引爆），或敲一層糖霜／鎖鏈；不算步數
+    canHammer(i) {
+      if (this.over || !this.play[i]) return false;
+      if (this.frost[i] || this.lock[i]) return true;
+      const cd = this.grid[i]; return !!cd && !cd.ing;
+    }
+    *hammer(i) {
+      if (!this.canHammer(i)) { yield { t: 'invalid' }; return false; }
+      this.boostersUsed++;
+      yield* this.doStep({ hammer: i }, 1);
+      yield* this.settleAll();
+      yield* this.resolve(null, 2);
+      yield* this.afterMove();
+      return true;
+    }
+    // 自由交換：任意兩顆相鄰的糖果直接交換，不用湊成三顆；不算步數
+    canFreeSwap(a, b) { return !this.over && this.adjacent(a, b) && this.movable(a) && this.movable(b); }
+    *freeSwap(a, b) {
+      if (!this.canFreeSwap(a, b)) { yield { t: 'invalid', a, b }; return false; }
+      this.boostersUsed++;
+      if (this.canSwap(a, b)) return yield* this.move(a, b, true);
+      const A = this.grid[a]; this.grid[a] = this.grid[b]; this.grid[b] = A;
+      yield { t: 'swap', a, b };
+      yield* this.afterMove();
+      return true;
+    }
+    // 加步數（開局 +3 步、失敗後續關）
+    addMoves(n) { this.movesLeft += n; this.extraMoves += n; }
+    // 步數用完後續關：回到遊戲中、多 n 步（沒步可走而結束的不能續關）
+    canContinue() { return this.over && !this.won && !this.stuck; }
+    continueWith(n) { if (!this.canContinue()) return false; this.over = false; this.addMoves(n); return true; }
+    // 開局道具：把盤面上隨機幾顆普通糖果變成特殊糖果；kinds 例如 ['b'] 或 ['h', 'w']
+    placeSpecials(kinds) {
+      const pool = []; this.grid.forEach((cd, i) => { if (cd && !cd.ing && !cd.sp && !this.lock[i] && !this.frost[i]) pool.push(i); });
+      const out = [];
+      for (const k of kinds) {
+        if (!pool.length) break;
+        const i = pool.splice(Math.floor(this.rand() * pool.length), 1)[0];
+        const cd = this.grid[i];
+        cd.sp = k === 's' ? (this.rand() < .5 ? 'h' : 'v') : k;
+        if (cd.sp === 'b') cd.color = -1;
+        out.push(i);
+      }
+      return out;
     }
     *resolve(swap, cascade = 1) {
       for (let loop = 0; loop < 60; loop++) {

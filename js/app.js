@@ -422,9 +422,9 @@ function m3StatsHTML() {
     <p style="color:var(--muted);margin-top:-6px">每玩一局記一筆，存在這台電腦的瀏覽器裡。找同事試玩時，請在同一台電腦玩，或各自匯出後再合併。
     過關率低於 40% 標紅、低於 60% 標黃，可以優先檢查那幾關。目前共 ${fmt(total)} 局。</p>
     <div class="toolbar"><button class="btn" id="m3s1">匯出關卡統計 CSV</button><button class="btn ghost" id="m3s2">匯出每局明細 CSV</button><button class="btn danger" id="m3s3">清除試玩紀錄</button></div>
-    <div class="panel" style="overflow-x:auto">${rows.length ? `<table><tr><th>關卡</th><th>目標</th><th>步數</th><th>玩家</th><th>局數</th><th>過關／失敗／離開</th><th>過關率</th><th>過關時剩餘步數</th><th>失敗時目標完成</th><th>平均每局</th><th>★／★★／★★★</th></tr>
+    <div class="panel" style="overflow-x:auto">${rows.length ? `<table><tr><th>關卡</th><th>目標</th><th>步數</th><th>玩家</th><th>局數</th><th>過關／失敗／離開</th><th>過關率</th><th>過關時剩餘步數</th><th>失敗時目標完成</th><th>平均每局</th><th>用道具／續關</th><th>★／★★／★★★</th></tr>
       ${rows.map(r => `<tr><td><b>${r.lv}</b></td><td>${r.goal}</td><td>${r.moves}</td><td>${r.players}</td><td>${r.plays}</td><td>${r.win}／${r.lose}／${r.quit}</td><td>${rate(r)}</td>
-      <td>${r.avgLeft ?? '-'}</td><td>${r.loseDone == null ? '-' : r.loseDone + '%'}</td><td>${r.avgSec} 秒</td><td>${r.stars.join('／')}</td></tr>`).join('')}</table>`
+      <td>${r.avgLeft ?? '-'}</td><td>${r.loseDone == null ? '-' : r.loseDone + '%'}</td><td>${r.avgSec} 秒</td><td>${r.helped} 局${r.cont ? `（續 ${r.cont} 次）` : ''}</td><td>${r.stars.join('／')}</td></tr>`).join('')}</table>`
       : '<div class="empty" style="padding:24px 0">還沒有人玩過甜心消消樂。</div>'}</div></section>`;
 }
 

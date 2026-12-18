@@ -4,7 +4,7 @@
 const Match3Sfx = (() => {
   const BASE = 'assets/candy/sfx/';
   const FILES = {
-    // swap: 'swap.mp3', bad: 'bad.mp3', pop: 'pop.mp3', special: 'special.mp3', stripe: 'stripe.mp3', wrap: 'wrap.mp3',
+    // hammer: 'hammer.mp3', swap: 'swap.mp3', bad: 'bad.mp3', pop: 'pop.mp3', special: 'special.mp3', stripe: 'stripe.mp3', wrap: 'wrap.mp3',
     // bomb: 'bomb.mp3', ice: 'ice.mp3', lock: 'lock.mp3', jelly: 'jelly.mp3', collect: 'collect.mp3', cheer: 'cheer.mp3',
     // shuffle: 'shuffle.mp3', rush: 'rush.mp3', win: 'win.mp3', lose: 'lose.mp3', star: 'star.mp3', click: 'click.mp3'
   };
@@ -49,7 +49,8 @@ const Match3Sfx = (() => {
   const SCALE = [72, 74, 76, 79, 81, 84, 86, 88, 91, 93];   // C 大調五聲音階，連鎖越多越高
 
   const SYNTH = {
-    click(t) { tone(880, t, .06, { type: 'triangle', vol: .18 }); },
+    hammer(t) { tone(420, t, .12, { type: 'square', vol: .12, to: 160 }); noise(t, .12, { vol: .4, freq: 700, to: 250, type: 'lowpass' }); tone(110, t, .25, { type: 'sine', vol: .45, to: 55 }); },
+        click(t) { tone(880, t, .06, { type: 'triangle', vol: .18 }); },
     swap(t) { tone(520, t, .09, { type: 'sine', vol: .2, to: 700 }); },
     bad(t) { tone(300, t, .09, { type: 'square', vol: .08, to: 220 }); tone(240, t + .09, .12, { type: 'square', vol: .08, to: 180 }); },
     pop(t, lv = 0) {                                          // lv：第幾次連鎖

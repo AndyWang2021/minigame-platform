@@ -12,6 +12,17 @@
   const sfx = (name, arg) => { if (typeof Match3Sfx !== 'undefined') Match3Sfx.play(name, arg); };
   const soundBtn = () => typeof Match3Sfx === 'undefined' ? '' : `<button class="btn ghost small m3-snd" data-a="snd" title="音效開關">${Match3Sfx.isOn() ? '🔊' : '🔇'}</button>`;
   const bindSound = el => { const b = el.querySelector('[data-a=snd]'); if (b) b.onclick = () => { Match3Sfx.toggle(); b.textContent = Match3Sfx.isOn() ? '🔊' : '🔇'; sfx('click'); }; };
+  /* 道具與續關：用平台點數購買 */
+  const BOOST = {
+    hammer: { name: '棒棒糖槌子', short: '槌子', icon: '🍭', price: 40, tip: '點一顆糖果把它敲掉（特殊糖果會引爆，也能敲糖霜、鎖鏈）' },
+    swap: { name: '自由交換', short: '交換', icon: '🔄', price: 30, tip: '點兩顆相鄰的糖果直接互換，不用湊成三顆' },
+    plus3: { name: '多 3 步', icon: '👟', price: 30 },
+    rainbow: { name: '開局彩虹糖', icon: '🌈', price: 50 },
+    combo: { name: '開局條紋＋包裝', icon: '🍬', price: 40 }
+  };
+  const CONTINUE_PRICE = [60, 120, 180];          // 同一局第 1、2、3 次以後續關的價格
+  const myPoints = () => Store.current()?.points ?? 0;
+  const petSay = (emote, line, ms) => { if (typeof Pet !== 'undefined' && Pet.react) Pet.react(emote, line, ms); };
   const CHEERS = [null, null, null, '讚！', '超讚！', '太神了！', '無敵！'];
   /* 鼓勵字樣圖片（assets/candy/text/）；圖片讀不到就改顯示文字 */
   const TEXT_ART = { '讚！': 'txt_good', '超讚！': 'txt_great', '太神了！': 'txt_amazing', '無敵！': 'txt_unstoppable', '甜蜜狂歡！': 'txt_sugar_rush', '洗牌！': 'txt_shuffle' };
@@ -263,25 +274,43 @@
         <div class="m3-meta"><span>步數 <b>${L.moves}</b></span><span>★ ${L.stars[0].toLocaleString()}</span><span>★★ ${L.stars[1].toLocaleString()}</span><span>★★★ ${L.stars[2].toLocaleString()}</span></div>
         ${L.goal.type !== 'score' ? '<p class="m3-small">完成目標就過關（一星），分數越高星星越多</p>' : ''}
         ${P.best[n] ? `<p class="m3-small">最高分 ${P.best[n].toLocaleString()}</p>` : ''}
+        <div class="m3-pre"><p class="m3-small">開局道具（可多選，按「開始」才扣點數）</p>
+          <div class="m3-prelist">${['plus3', 'rainbow', 'combo'].map(k => `<button class="m3-pb" data-b="${k}" type="button"><span class="ic">${BOOST[k].icon}</span><span class="nm">${BOOST[k].name}</span><small>${BOOST[k].price} 點</small></button>`).join('')}</div>
+          <p class="m3-small" id="m3-precost"></p></div>
         <div class="m3-btns"><button class="btn ghost" data-a="map">地圖</button><button class="btn gold" data-a="go">開始</button></div>`, `第 ${n} 關`);
+      const pre = new Set();
+      const cost = () => [...pre].reduce((a, k) => a + BOOST[k].price, 0);
+      const showCost = () => { o.querySelector('#m3-precost').innerHTML = `你的點數 <b>${myPoints().toLocaleString()}</b>${pre.size ? `，這次花 <b>${cost()}</b> 點` : ''}`; };
+      o.querySelectorAll('.m3-pb').forEach(b => b.onclick = () => {
+        const k = b.dataset.b;
+        if (pre.has(k)) pre.delete(k); else if (myPoints() < cost() + BOOST[k].price) { api.toast('點數不足'); return; } else pre.add(k);
+        b.classList.toggle('on', pre.has(k)); sfx('click'); showCost();
+      });
+      showCost();
       o.querySelector('[data-a=map]').onclick = () => o.remove();
-      o.querySelector('[data-a=go]').onclick = () => { o.remove(); startLevel(n); };
+      o.querySelector('[data-a=go]').onclick = () => {
+        if (pre.size && !api.spend(cost(), `甜心消消樂 第 ${n} 關 開局道具：${[...pre].map(k => BOOST[k].name).join('、')}`)) return;
+        o.remove(); startLevel(n, [...pre]);
+      };
     }
 
     /* ---------- 遊戲 ---------- */
-    function startLevel(n) {
+    function startLevel(n, pre = []) {
       game?.destroy();
-      game = createGame(n);
+      game = createGame(n, pre);
       root._game = game;          // 方便除錯／自動測試
     }
 
-    function createGame(n) {
+    function createGame(n, pre = []) {
       const L = Match3Levels[n - 1];
       const eng = new Match3(L);
+      eng.continues = 0;
+      if (pre.includes('plus3')) eng.addMoves(3);
+      const preCells = eng.placeSpecials([...(pre.includes('rainbow') ? ['b'] : []), ...(pre.includes('combo') ? ['s', 'w'] : [])]);
       setStageBg(Math.ceil(n / 20));
       // 試玩紀錄：結算時記過關／失敗；玩到一半離開（回地圖、重來、換頁、關分頁）記中途離開
       const startedAt = Date.now(); let logged = false, leftAtWin = null;
-      const logPlay = r => { if (logged || typeof Match3PlayLog === 'undefined') return; if (r === 'quit' && (eng.over || !eng.movesUsed)) return; logged = true; Match3PlayLog.record(Store.current()?.account, n, eng, r, startedAt, leftAtWin); };
+      const logPlay = r => { if (logged || typeof Match3PlayLog === 'undefined') return; if (r === 'quit' && eng.over && !eng.won) r = 'lose'; else if (r === 'quit' && (eng.over || !eng.movesUsed)) return; logged = true; Match3PlayLog.record(Store.current()?.account, n, eng, r, startedAt, leftAtWin); };
       const onHide = () => logPlay('quit');
       window.addEventListener('pagehide', onHide);
       root.innerHTML = `
@@ -298,11 +327,51 @@
             <div class="m3-box m3-goals" id="m3-goals"></div>
           </div>
           <div class="m3-boardwrap"><canvas class="m3-canvas"></canvas><div class="m3-banner" id="m3-banner"></div></div>
-          <p class="m3-goalline">${goalText(L)}</p>
+          <div class="m3-tools">
+            ${['hammer', 'swap'].map(k => `<button class="m3-tool" data-t="${k}" type="button" title="${BOOST[k].tip}"><span class="ic">${BOOST[k].icon}</span><b>${BOOST[k].short}</b><small>${BOOST[k].price} 點</small></button>`).join('')}
+            <span class="m3-mypts">你的點數 <b id="m3-pts">${myPoints().toLocaleString()}</b></span>
+          </div>
+          <p class="m3-goalline" id="m3-goalline">${goalText(L)}</p>
         </div>`;
       root.querySelector('[data-a=map]').onclick = () => showMap(n);
       root.querySelector('[data-a=retry]').onclick = () => { if (!busy || eng.over) startLevel(n); };
       bindSound(root);
+      /* 道具列 */
+      let tool = null, toolSel = -1;
+      const $line = root.querySelector('#m3-goalline');
+      const setTool = t => {
+        tool = t; toolSel = -1; selected = -1;
+        root.querySelectorAll('.m3-tool').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+        root.querySelector('.m3-boardwrap').classList.toggle('m3-aiming', !!t);
+        $line.textContent = t ? `${BOOST[t].icon} ${BOOST[t].tip}（再按一次道具取消）` : goalText(L);
+        $line.classList.toggle('tool', !!t);
+      };
+      root.querySelectorAll('.m3-tool').forEach(b => b.onclick = () => {
+        const t = b.dataset.t;
+        if (busy || eng.over) return;
+        if (tool === t) { setTool(null); return; }
+        if (myPoints() < BOOST[t].price) { api.toast('點數不足'); sfx('bad'); return; }
+        sfx('click'); setTool(t);
+      });
+      const onPts = () => { const el = root.querySelector('#m3-pts'); if (el) el.textContent = myPoints().toLocaleString(); };
+      window.addEventListener('points:change', onPts);
+      const useTool = i => {
+        const t = tool, price = BOOST[t].price;
+        if (t === 'hammer') {
+          if (!eng.canHammer(i)) { sfx('bad'); return; }
+          if (!api.spend(price, `甜心消消樂 第 ${n} 關 道具：${BOOST[t].name}`)) { setTool(null); return; }
+          setTool(null); sfx('hammer'); petSay('surprised', '咚！', 900);
+          const x = i % eng.C + .5, y = Math.floor(i / eng.C) + .5;
+          for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; particles.push({ x, y, vx: Math.cos(a) * 4, vy: Math.sin(a) * 4, t: 0, life: .6, color: '#fff', size: 4 + Math.random() * 3, img: 'sparkle' }); }
+          runGen(eng.hammer(i));
+        } else {
+          if (toolSel < 0 || toolSel === i) { toolSel = toolSel === i ? -1 : (eng.movable(i) ? i : -1); selected = toolSel; if (toolSel >= 0) sfx('click'); return; }
+          if (!eng.canFreeSwap(toolSel, i)) { toolSel = eng.movable(i) ? i : -1; selected = toolSel; return; }
+          if (!api.spend(price, `甜心消消樂 第 ${n} 關 道具：${BOOST[t].name}`)) { setTool(null); return; }
+          const a = toolSel; setTool(null);
+          runGen(eng.freeSwap(a, i));
+        }
+      };
 
       const cv = root.querySelector('canvas'), ctx = cv.getContext('2d');
       const wrap = root.querySelector('.m3-boardwrap');
@@ -311,7 +380,8 @@
         const avail = Math.min(wrap.clientWidth || 520, 560);
         // 高度也要塞得下：扣掉頁首、上方列、HUD、盤面框和下方說明
         const top = root.querySelector('.m3-top'), hudEl = root.querySelector('.m3-hud');
-        const fixed = 70 + (top ? top.offsetHeight : 50) + (hudEl ? hudEl.offsetHeight : 90) + 110;
+        const tools = root.querySelector('.m3-tools');
+        const fixed = 70 + (top ? top.offsetHeight : 50) + (hudEl ? hudEl.offsetHeight : 90) + (tools ? tools.offsetHeight + 10 : 0) + 110;
         const availH = (window.innerHeight || 900) - fixed;
         S = Math.max(30, Math.min(62, Math.floor(avail / eng.C), Math.floor(availH / (eng.R + .4))));
         padB = eng.ingTotal ? Math.round(S * .35) : 4;
@@ -357,6 +427,10 @@
       }
       syncSprites(false);
       sprites.forEach(s => s.scale = 0);           // 開場彈出
+      if (preCells.length) later(() => {             // 開局道具：特殊糖果閃一下
+        sfx('special');
+        for (const i of preCells) { const x = i % eng.C + .5, y = Math.floor(i / eng.C) + .5; for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; particles.push({ x, y, vx: Math.cos(a) * 3, vy: Math.sin(a) * 3 - 1, t: 0, life: .8, color: '#fff', size: 4 + Math.random() * 3, img: 'sparkle' }); } }
+      }, 600);
 
       function settled() {
         for (const s of sprites.values()) if (Math.abs(s.x - s.tx) > .01 || Math.abs(s.y - s.ty) > .01 || s.scale < .99) return false;
@@ -574,9 +648,10 @@
       };
 
       /* 執行一次移動並播放動畫 */
-      async function run(a, b) {
+      let saidLow = false;
+      const run = (a, b) => runGen(eng.move(a, b));
+      async function runGen(gen) {
         busy = true; hint = null; selected = -1;
-        const gen = eng.move(a, b);
         for (let r = gen.next(); !r.done && alive; r = gen.next()) {
           const ev = r.value;
           if (ev.t === 'swap') { sfx('swap'); syncSprites(false); await waitSettle(); }
@@ -610,7 +685,7 @@
               const cx = ev.removed.reduce((a, b) => a + b.i % eng.C, 0) / ev.removed.length + .5, cy = ev.removed.reduce((a, b) => a + Math.floor(b.i / eng.C), 0) / ev.removed.length + .5;
               popups.push({ text: '+' + ev.gained, x: cx, y: cy, t: 0 });
             }
-            if (CHEERS[Math.min(6, ev.cascade)] && ev.cascade >= 3) { banner(CHEERS[Math.min(6, ev.cascade)], 900); sfx('cheer'); }
+            if (CHEERS[Math.min(6, ev.cascade)] && ev.cascade >= 3) { banner(CHEERS[Math.min(6, ev.cascade)], 900); sfx('cheer'); if (ev.cascade === 5 && !eng.won) petSay('surprised', '哇！好厲害！', 1600); }
             hud();
             await wait(ev.beams.length ? 260 : 170);
           }
@@ -626,6 +701,7 @@
         }
         if (!alive) return;
         hud(); busy = false; lastAction = performance.now();
+        if (!eng.over && eng.movesLeft === 5 && !saidLow) { saidLow = true; petSay('surprised', '剩 5 步了，加油！', 1800); }
         if (eng.over) later(() => finish(), 500);
       }
       function fakeSwap(a, b) {
@@ -652,6 +728,7 @@
       cv.onpointerdown = e => {
         if (busy || eng.over) return;
         const i = cellAt(e); if (i < 0 || !eng.play[i]) return;
+        if (tool) { useTool(i); return; }
         down = { i, x: e.clientX, y: e.clientY, used: false };
         cv.setPointerCapture?.(e.pointerId);
       };
@@ -674,9 +751,10 @@
       };
 
       /* 結算 */
+      const contPrice = () => CONTINUE_PRICE[Math.min(eng.continues, CONTINUE_PRICE.length - 1)];
       function finish() {
         const won = eng.won, stars = won ? eng.starsFor(eng.score) : 0;
-        logPlay(won ? 'win' : 'lose');
+        if (won || !eng.canContinue()) logPlay(won ? 'win' : 'lose');    // 還能續關的話，等玩家決定不續關才記失敗
         sfx(won ? 'win' : 'lose');
         if (won) for (let k = 0; k < stars; k++) later(() => sfx('star', k), 650 + k * 260);
         const P = loadProgress(); const prev = P.stars[n] || 0;
@@ -704,17 +782,27 @@
              ${earned ? `<p class="m3-earn">+${earned} 平台點數</p>` : '<p class="m3-small">（星數沒有增加，不再加點）</p>'}
              <div class="m3-btns"><button class="btn ghost" data-a="map">地圖</button><button class="btn ghost" data-a="retry">再玩一次</button>${n < 100 ? '<button class="btn gold" data-a="next">下一關</button>' : ''}</div>`
           : `<p class="m3-goal">${left}</p><p class="m3-final">${eng.score.toLocaleString()} 分</p>
-             <div class="m3-btns"><button class="btn ghost" data-a="map">地圖</button><button class="btn gold" data-a="retry">再試一次</button></div>`,
+             ${eng.canContinue() ? `<p class="m3-small">差一點點！花點數多 5 步繼續玩（你有 ${myPoints().toLocaleString()} 點）</p>` : ''}
+             <div class="m3-btns"><button class="btn ghost" data-a="map">地圖</button>
+               <button class="btn ${eng.canContinue() ? 'ghost' : 'gold'}" data-a="retry">再試一次</button>
+               ${eng.canContinue() ? `<button class="btn gold" data-a="cont">+5 步繼續（${contPrice()} 點）</button>` : ''}</div>`,
           won ? '過關！' : (eng.stuck ? '沒步可走了' : '步數用完了'), won ? 'win' : 'lose');
         o.querySelector('[data-a=map]').onclick = () => showMap(n);
-        o.querySelector('[data-a=retry]').onclick = () => startLevel(n);
+        o.querySelector('[data-a=retry]').onclick = () => { logPlay('quit'); showMap(n); showIntro(n); };
         o.querySelector('[data-a=next]')?.addEventListener('click', () => showIntro(n + 1));
+        o.querySelector('[data-a=cont]')?.addEventListener('click', () => {
+          if (!api.spend(contPrice(), `甜心消消樂 第 ${n} 關 續關 +5 步`)) return;
+          eng.continues++; eng.continueWith(5); o.remove();
+          saidLow = false; hud(); sfx('special'); banner('+5 步', 900); petSay('happy', '兔吉幫你加油！', 1600);
+        });
+        if (won && !earned) petSay('love', '過關了！你最棒～', 2200);
+        if (!won) petSay('surprised', eng.canContinue() ? '差一點點！' : '沒關係，再挑戰一次！', 2200);
       }
 
       raf = requestAnimationFrame(frame);
       return {
-        destroy() { logPlay('quit'); cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); window.removeEventListener('pagehide', onHide); },
-        _eng: eng, _run: run, _busy: () => busy, _banner: (t, ms, sub) => banner(t, ms, sub)
+        destroy() { logPlay('quit'); cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); window.removeEventListener('pagehide', onHide); window.removeEventListener('points:change', onPts); },
+        _eng: eng, _run: run, _runGen: runGen, _busy: () => busy, _useTool: (t, ...cells) => { setTool(t); cells.forEach(useTool); }, _banner: (t, ms, sub) => banner(t, ms, sub)
       };
     }
 
