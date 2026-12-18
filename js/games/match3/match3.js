@@ -11,11 +11,14 @@
   const CHAPTERS = ['草莓小鎮', '檸檬海灘', '薄荷森林', '藍莓湖畔', '葡萄城堡'];
   const sfx = (name, arg) => { if (typeof Match3Sfx !== 'undefined') Match3Sfx.play(name, arg); };
   // 音樂、音效各一個開關（地圖頁和遊戲中右上角）
-  const sndLabel = () => `<span class="ic">${Match3Sfx.isOn() ? '🔊' : '🔇'}</span><span class="tx">音效</span>`;
-  const musLabel = () => `<span class="ic">${Match3Sfx.musicOn() ? '🎵' : '🚫'}</span><span class="tx">音樂</span>`;
+  // 圖示：喇叭（音效）、音符（音樂），關掉時加上 ×／斜線
+  const SVG = d => `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const SPEAKER = '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/>';
+  const sndLabel = () => SVG(SPEAKER + (Match3Sfx.isOn() ? '<path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a7.5 7.5 0 0 1 0 11"/>' : '<path d="M16 9.5l5 5M21 9.5l-5 5"/>'));
+  const musLabel = () => SVG('<path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5" fill="currentColor"/><circle cx="16.5" cy="15.5" r="2.5" fill="currentColor"/>' + (Match3Sfx.musicOn() ? '' : '<path d="M3.5 3.5l17 17" stroke-width="2.8"/>'));
   // round = 全畫面遊戲角落用的白色圓角方鈕（只有圖示）
-  const soundBtn = (round = false) => typeof Match3Sfx === 'undefined' ? '' : (() => {
-    const cls = round ? 'round-btn m3-snd m3-rsnd' : 'btn ghost small m3-snd';
+  const soundBtn = () => typeof Match3Sfx === 'undefined' ? '' : (() => {
+    const cls = 'round-btn m3-snd m3-rsnd';
     return (Match3Sfx.hasMusic() ? `<button class="${cls} ${Match3Sfx.musicOn() ? '' : 'off'}" data-a="mus" title="背景音樂開關" aria-label="背景音樂開關">${musLabel()}</button>` : '') +
       `<button class="${cls} ${Match3Sfx.isOn() ? '' : 'off'}" data-a="snd" title="音效開關" aria-label="音效開關">${sndLabel()}</button>`;
   })();
@@ -339,7 +342,7 @@
       window.addEventListener('pagehide', onHide);
       root.innerHTML = `
         <div class="m3-game">
-          <div class="m3-corner">${soundBtn(true)}<button class="round-btn" data-a="retry" title="重來這一關" aria-label="重來"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg></button></div>
+          <div class="m3-corner">${soundBtn()}<button class="round-btn" data-a="retry" title="重來這一關" aria-label="重來"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg></button></div>
           <div class="m3-head">
             <div class="m3-bigscore" id="m3-score">0</div>
             <div class="m3-strip">
