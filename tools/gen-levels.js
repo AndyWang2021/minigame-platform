@@ -246,4 +246,4 @@ if (require.main === module) {
     console.log(`L${n} ${L.goal.type.padEnd(11)} ${L.shape.padEnd(9)} colors ${L.colors} moves ${L.moves} stars ${L.stars.join('/')} bot ${Math.round(L.check.botWin * 100)}% try ${L.check.attempt} ${Date.now() - t}ms`);
   }
 }
-module.exports = { design, calibrate, botGame, SHAPES };
+module.exports = { design, calibrate, botGame, goalValue, SHAPES };

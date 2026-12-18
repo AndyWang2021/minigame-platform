@@ -121,6 +121,11 @@ tools/build-levels.js       把產生的關卡合併成 levels.js
 依所需步數決定步數與星星門檻（電腦玩家過關率：1～10 關約 93%、11～50 關約 82%、51～100 關約 69%）。
 重新產生：`node tools/gen-levels.js 1 100`，再 `node tools/build-levels.js`（需要 Node.js）。
 
+之後用 `tools/ease-levels.js` 依「一般玩家」再放寬一次：模擬一個每步有 45% 機率不挑最佳解的玩家，
+把步數加到他大多能過關，分數門檻只降不升，盤面不變。一般玩家過關率約：1～10 關 95%、11～50 關 85～90%、
+51～100 關 75～85%（每 10 關的難關會再低一點）。
+重跑：`node tools/ease-levels.js 1 100`（結果寫在 tools/levels-out/eased-*.json），只量過關率：`node tools/ease-levels.js 1 100 --measure`。
+
 ### 美術圖素 `assets/candy/`
 
 81 張圖素（糖果、盤面格子、障礙、特效、介面框、地圖、各章遊戲背景、封面橫幅、鼓勵字樣），
