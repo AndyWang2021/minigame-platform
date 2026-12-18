@@ -10,6 +10,8 @@
   ];
   const CHAPTERS = ['草莓小鎮', '檸檬海灘', '薄荷森林', '藍莓湖畔', '葡萄城堡'];
   const CHEERS = [null, null, null, '讚！', '超讚！', '太神了！', '無敵！'];
+  /* 鼓勵字樣圖片（assets/candy/text/）；圖片讀不到就改顯示文字 */
+  const TEXT_ART = { '讚！': 'txt_good', '超讚！': 'txt_great', '太神了！': 'txt_amazing', '無敵！': 'txt_unstoppable', '甜蜜狂歡！': 'txt_sugar_rush', '洗牌！': 'txt_shuffle' };
   const PROGRESS_KEY = acct => `mgp_m3_${acct}`;
 
   /* ---------- 美術圖素（assets/candy/）：有圖就用圖，沒載到就用程式畫的版本 ---------- */
@@ -22,6 +24,7 @@
     fx_beam: 'fx/fx_beam.png', fx_explosion: 'fx/fx_explosion.png', fx_rainbow_burst: 'fx/fx_rainbow_burst.png', fx_armed_glow: 'fx/fx_armed_glow.png',
     fx_particle: 'fx/fx_particle.png', fx_ice_shard: 'fx/fx_ice_shard.png', fx_sparkle: 'fx/fx_sparkle.png', map_path_dot: 'map/map_path_dot.png'
   };
+  Object.values(TEXT_ART).forEach(k => { ART_FILES[k] = `text/${k}.png`; });
   COLOR_KEYS.forEach(c => {
     ART_FILES[`candy_${c}`] = `candy/candy_${c}.png`;
     ART_FILES[`candy_${c}_stripe_h`] = `candy/candy_${c}_stripe_h.png`;
@@ -552,7 +555,13 @@
         later(tickScore, 30);
       }
       hud(); tickScore();
-      const banner = (text, ms = 900) => { const b = root.querySelector('#m3-banner'); b.textContent = text; b.classList.add('on'); later(() => b.classList.remove('on'), ms); };
+      const banner = (text, ms = 900, sub = '') => {
+        const b = root.querySelector('#m3-banner'), k = TEXT_ART[text];
+        b.classList.remove('on', 'img'); void b.offsetWidth;
+        if (k && art(k)) { b.innerHTML = `<img src="${artURL(ART_FILES[k])}" alt="${text}">` + (sub ? `<small>${sub}</small>` : ''); b.classList.add('img'); }
+        else b.textContent = sub ? sub + text : text;
+        b.classList.add('on'); later(() => b.classList.remove('on'), ms);
+      };
 
       /* 執行一次移動並播放動畫 */
       async function run(a, b) {
@@ -580,7 +589,7 @@
               const cx = ev.removed.reduce((a, b) => a + b.i % eng.C, 0) / ev.removed.length + .5, cy = ev.removed.reduce((a, b) => a + Math.floor(b.i / eng.C), 0) / ev.removed.length + .5;
               popups.push({ text: '+' + ev.gained, x: cx, y: cy, t: 0 });
             }
-            if (CHEERS[Math.min(6, ev.cascade)] && ev.cascade >= 3) banner(CHEERS[Math.min(6, ev.cascade)], 700);
+            if (CHEERS[Math.min(6, ev.cascade)] && ev.cascade >= 3) banner(CHEERS[Math.min(6, ev.cascade)], 900);
             hud();
             await wait(ev.beams.length ? 260 : 170);
           }
@@ -589,7 +598,7 @@
             for (const { candy, i } of ev.items) { const s = sprites.get(candy.id); dying.push({ cd: candy, x: s ? s.x : i % eng.C, y: s ? s.y : Math.floor(i / eng.C), t: 0 }); sprites.delete(candy.id); popups.push({ text: '+1000', x: i % eng.C + .5, y: Math.floor(i / eng.C) + .5, t: 0, big: true }); }
             hud(); await wait(300);
           }
-          else if (ev.t === 'shuffle') { banner('沒有可以消的了，洗牌！', 1200); syncSprites(false); await waitSettle(500); }
+          else if (ev.t === 'shuffle') { banner('洗牌！', 1300, '沒有可以消的了'); syncSprites(false); await waitSettle(500); }
           else if (ev.t === 'bonusStart') { hud(); banner('甜蜜狂歡！', 1400); await wait(900); }
           else if (ev.t === 'bonusMake') { hud(); for (const i of ev.cells) { const s = sprites.get(eng.grid[i]?.id); if (s) s.scale = .3; } await wait(220); }
           else if (ev.t === 'invalid') { /* 不會發生：先檢查過 canSwap */ }
@@ -680,7 +689,7 @@
       raf = requestAnimationFrame(frame);
       return {
         destroy() { cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); },
-        _eng: eng, _run: run, _busy: () => busy
+        _eng: eng, _run: run, _busy: () => busy, _banner: (t, ms, sub) => banner(t, ms, sub)
       };
     }
 

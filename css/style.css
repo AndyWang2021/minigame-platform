@@ -416,3 +416,11 @@ canvas{max-width:100%;border-radius:14px;border:1.5px solid var(--line)}
   .m3-node{width:54px;height:54px}
   .m3-ribbon{font-size:22px;height:64px;top:-50px}
 }
+
+/* 甜心消消樂：鼓勵字樣圖片 */
+.m3-banner.img{-webkit-text-stroke:0;text-shadow:none;display:flex;flex-direction:column;align-items:center;gap:2px}
+.m3-banner.img img{height:84px;width:auto;display:block;filter:drop-shadow(0 4px 10px rgba(120,30,60,.35))}
+.m3-banner.img small{font-size:14px;font-weight:800;color:#7a3b52;background:rgba(255,255,255,.88);padding:2px 10px;border-radius:999px}
+.m3-banner.img.on{animation:m3cheer .45s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes m3cheer{0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(-8deg)}100%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(0)}}
+@media (max-width:600px){.m3-banner.img img{height:60px}}
