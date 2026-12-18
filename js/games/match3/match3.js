@@ -808,7 +808,7 @@
           saidLow = false; hud(); sfx('special'); banner('+5 步', 900); petSay('happy', '兔吉幫你加油！', 1600);
         });
         if (won && !earned) petSay('love', '過關了！你最棒～', 2200);
-        if (!won) petSay('surprised', eng.canContinue() ? '差一點點！' : '沒關係，再挑戰一次！', 2200);
+        if (!won) petSay('sad', eng.canContinue() ? '嗚…差一點點…' : '嗚嗚…沒關係，再挑戰一次！', 2800);
       }
 
       raf = requestAnimationFrame(frame);
