@@ -382,8 +382,8 @@ canvas{max-width:100%;border-radius:14px;border:1.5px solid var(--line)}
 .m3-dot{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;background:url(../assets/candy/map/map_path_dot.png) center/contain no-repeat;pointer-events:none}
 .m3-node{position:relative;z-index:1;width:64px;height:64px;border:0;border-radius:50%;box-shadow:none;
   background:url(../assets/candy/map/map_node_open.png) center/contain no-repeat}
-.m3-node.done{background-image:url(../assets/candy/map/map_node_done.png)}
-.m3-node.current{background-image:url(../assets/candy/map/map_node_current.png);border:0;filter:drop-shadow(0 0 8px #ffe600) drop-shadow(0 0 3px #fff)}
+.m3-node.done{background:url(../assets/candy/map/map_node_done.png) center/contain no-repeat}
+.m3-node.current{background:url(../assets/candy/map/map_node_current.png) center/contain no-repeat;border:0;filter:drop-shadow(0 0 8px #ffe600) drop-shadow(0 0 3px #fff)}
 .m3-node.locked{background:url(../assets/candy/map/map_node_locked.png) center/contain no-repeat;cursor:not-allowed}
 .m3-node b{font-size:19px;-webkit-text-stroke:1px rgba(120,30,60,.6);margin-top:-4px}
 .m3-node i{position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);display:flex;gap:0;font-size:13px}
