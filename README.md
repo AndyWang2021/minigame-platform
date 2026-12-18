@@ -14,6 +14,7 @@ python -m http.server 8000
 
 **方法 B：直接雙擊 `index.html`**
 瀏覽器會擋 `file://` 讀檔，登入視窗會出現「選擇帳號清單」，選 `data/accounts.csv` 就能用（只要匯入一次）。
+甜甜快遞的 3D 畫面在這種開法下會自動改讀 `js/vendor/three.file.min.js`，一樣能玩。
 
 **方法 C：GitHub Pages**
 推上 GitHub → Settings → Pages → 選 main 分支根目錄，會自動讀取 CSV。
@@ -195,11 +196,13 @@ css/style.css       樣式
 js/data.js          主題、橫幅、最新消息、商城道具、討論區看板與範例文章（改內容改這裡）
 js/store.js         帳號登入、點數、道具裝扮、討論區資料、匯出
 js/app.js           頁面：首頁 / 遊戲大廳 / 最新消息 / 討論區 / 遊戲 / 商城 / 會員中心 / 帳號管理
-js/games/*.js       各個小遊戲（match3/ 是甜心消消樂）
+js/games/*.js       各個小遊戲（match3/ 是甜心消消樂、drift.js 是甜甜快遞）
+js/vendor/          three.js（甜甜快遞的 3D 畫面）
 tools/              關卡產生與校正工具（Node.js）
 js/pet/             電子寵物兔吉
 assets/pet/         兔吉圖片
 assets/candy/       甜心消消樂美術圖素
+assets/arcade/      其他小遊戲的封面、首頁橫幅圖
 data/accounts.csv   帳號清單
 ```
 
@@ -208,14 +211,23 @@ data/accounts.csv   帳號清單
 按住畫面往右開、放開往左開，沿著架高的巧克力路一直跑，掉下去就結束；路上的糖果 +10 分。每 10 分換 1 點，單局最多 80 點，最佳紀錄依帳號記在瀏覽器。
 電腦可以用空白鍵或右方向鍵代替按住。
 
-3D 畫面用 [three.js](https://threejs.org/)（MIT 授權，授權文字在 `js/vendor/three-LICENSE.txt`）。`js/vendor/three.min.js` 是只打包了用到的功能的精簡版（約 540KB），只有進這款遊戲時才會載入。
+3D 畫面用 [three.js](https://threejs.org/)（MIT 授權，授權文字在 `js/vendor/three-LICENSE.txt`），只打包了用到的功能，只有進這款遊戲時才會載入：
+- `js/vendor/three.min.js`（約 540KB）：用網址開啟時（本機伺服器、GitHub Pages）使用。
+- `js/vendor/three.file.min.js`（約 540KB）：內容相同的傳統腳本版，直接雙擊 `index.html`（`file://`）時使用，因為那種開法不能載入模組檔。
 車子、路、棒棒糖和甜筒樹都是程式用方塊、圓柱、圓錐組出來的，不需要任何模型檔或圖片。
 
-## 遊戲頁（全畫面）
+## 遊戲頁
 
-點進任何一款遊戲都會蓋滿整個畫面，網站頂欄和頁尾先藏起來：左上角是返回鍵，右上角是點數。
+遊戲分成兩種開法：
+- **視窗模式（小遊戲）**：記憶翻牌、打地鼠、貪食蛇、幸運轉盤、甜甜快遞。點下去會在目前頁面上方跳出遊戲視窗，後面的頁面變暗、不能操作。
+  右上角 ⛶ 放大成全螢幕（再按 ↙ 還原），× 或 Esc 關閉，關閉後回到原本的頁面和捲動位置。開始畫面會用 `assets/arcade/` 的封面圖。
+- **全畫面模式（甜心消消樂）**：蓋滿整個畫面，網站頂欄和頁尾先藏起來。左上角返回鍵在遊戲中回關卡地圖、在地圖回遊戲大廳；右上角是音樂、音效開關。
+
 開始畫面是大標題、玩法說明和一顆會呼吸的「開始」按鈕。按鈕和卡片都是「實心陰影＋按下會往下沉」的立體風格，顏色跟著主題走。
-遊戲大廳和首頁的推薦遊戲是大小不一的卡片牆，有封面圖的遊戲會用 2×2 大卡片。
+兔吉會在遊戲裡打氣（開始、得分、失敗時說話）；手機版的對話泡泡會放在兔吉旁邊，避免擋住遊戲。
+遊戲大廳和首頁的推薦遊戲是大小不一的卡片牆，甜心消消樂用 2×2 大卡片。
+
+商城的道具可以先「試戴」，預覽戴在討論區名片上的樣子再兌換。
 
 改版前的樣子保留在 git 標記 `v1-before-arcade`（和分支 `backup-v1-before-arcade`），要回去可以從 GitHub Desktop 切換。
 
@@ -225,13 +237,15 @@ data/accounts.csv   帳號清單
 ```js
 Games.xxx = {
   id: 'xxx', name: '遊戲名稱', icon: '🎯', tags: ['new'],   // new=最新上市, hot=熱門推薦
-  bg: 'linear-gradient(135deg,#333,#666)',   // 全畫面遊戲的背景色，也是大廳卡片底色
+  bg: 'linear-gradient(135deg,#333,#666)',   // 遊戲視窗的背景色，也是大廳卡片底色
   desc: '卡片上的簡介', rule: '開始畫面的規則說明',
-  // 選填：cover 大廳卡片封面圖、logo 開始畫面標題圖、cost 每次花費點數
+  // 選填：cover 大廳卡片封面圖（或在 js/data.js 的 ArcadeCovers 加一筆）、logo 開始畫面標題圖、cost 每次花費點數
   //       ownBar: true 不顯示右上角的平台點數（遊戲自己有顯示時用）
+  //       decorateStart(stage) 開始畫面畫好後再自訂（例如甜心消消樂的玩法說明按鈕）
   mount(stage, api) {
-    // stage：遊戲畫面容器（全畫面，左上角有返回鍵）
+    // stage：遊戲畫面容器（預設是視窗模式；要改成全畫面，在 js/app.js 的 play() 調整 windowed 判斷）
     // api.setHud(html)          更新上方狀態列
+    // api.react(表情, 一句話)    讓兔吉做表情說話（happy / love / surprised / sleepy / sad）
     // api.setBack(fn)           改左上角返回鍵的動作（傳 null 恢復成回遊戲大廳）
     // api.finish(說明, 點數)     結束遊戲並發點數
     // api.earn(點數, 原因) / api.spend(點數, 原因)  即時加扣點
