@@ -314,7 +314,7 @@ canvas{max-width:100%;border-radius:14px;border:1.5px solid var(--line)}
 .m3-overlay{position:absolute;inset:0;background:rgba(40,20,30,.45);display:flex;align-items:center;justify-content:center;z-index:5;border-radius:16px;backdrop-filter:blur(2px)}
 .m3-panel{background:var(--surface);border:3px solid var(--line);border-radius:22px;padding:24px 26px;width:min(380px,92%);text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.2);animation:m3pop .25s}
 @keyframes m3pop{from{transform:scale(.85);opacity:0}}
-.m3-panel h3{margin:0 0 6px;font-size:26px;color:var(--primary)}
+.m3-panel h3:not(.m3-ribbon){margin:0 0 6px;font-size:26px;color:var(--primary)}
 .m3-stars{color:#f5b400;font-size:22px;letter-spacing:4px}
 .m3-stars.big{font-size:38px}
 .m3-stars.win span{color:#ddd;display:inline-block}
@@ -393,9 +393,9 @@ canvas{max-width:100%;border-radius:14px;border:1.5px solid var(--line)}
 .m3-node .m3-star.mini{width:13px;height:13px}
 /* 彈窗、緞帶、按鈕 */
 .m3-panel{border-style:solid;border-width:30px;border-image:url(../assets/candy/ui/ui_panel.png) 96 fill / 30px stretch;background:none;padding:34px 8px 6px;position:relative;width:min(400px,94%);animation:m3pop .25s;box-shadow:none;filter:drop-shadow(0 10px 20px rgba(0,0,0,.25))}
-.m3-ribbon{position:absolute;left:50%;top:-58px;transform:translateX(-50%);width:118%;height:76px;margin:0;display:flex;align-items:center;justify-content:center;
-  background:url(../assets/candy/ui/ui_ribbon_win.png) center/100% 100% no-repeat;color:#fff;font-size:26px;font-weight:900;padding-bottom:6px;
-  -webkit-text-stroke:2px #a02a5a;paint-order:stroke fill;text-shadow:0 2px 0 rgba(120,20,60,.4)}
+.m3-panel .m3-ribbon{position:absolute;left:50%;top:0;transform:translate(-50%,-74%);width:118%;height:auto;aspect-ratio:4 / 1;margin:0;display:flex;align-items:center;justify-content:center;
+  background:url(../assets/candy/ui/ui_ribbon_win.png) center/contain no-repeat;color:#fff;font-size:26px;font-weight:900;padding-bottom:4%;
+  -webkit-text-stroke:3px #731039;paint-order:stroke fill;text-shadow:0 3px 0 #801040}
 .m3-ribbon.lose{background-image:url(../assets/candy/ui/ui_ribbon_lose.png);-webkit-text-stroke-color:#46607e}
 .m3 .btn{border-style:solid;border-width:0 20px;border-image:url(../assets/candy/ui/ui_btn_secondary.png) 0 64 fill / 0 20px stretch;
   background:none;color:#6b3418;min-height:44px;padding:6px 6px 9px;font-weight:900;border-radius:0}
@@ -417,7 +417,7 @@ canvas{max-width:100%;border-radius:14px;border:1.5px solid var(--line)}
 @media (max-width:600px){
   .m3-boardwrap{border-width:14px;border-image-width:14px;padding:2px}
   .m3-node{width:54px;height:54px}
-  .m3-ribbon{font-size:22px;height:64px;top:-50px}
+  .m3-panel .m3-ribbon{font-size:clamp(18px,5.6vw,23px)}
 }
 
 /* 甜心消消樂：鼓勵字樣圖片 */
@@ -898,7 +898,7 @@ body:not(.arcade-on) .av-in{color:var(--action)}
  .m3-wide .m3-path{row-gap:30px}
  .m3-wide .m3-node{top:calc(var(--bend) * 12px)}
 }
-.arcade .m3-overlay{overflow-y:auto;padding:28px 0}
+.arcade .m3-overlay{overflow-y:auto;padding:48px 0}
 .arcade .m3-overlay .m3-panel{margin:auto}
 .arcade .m3-stage.m3-scene{justify-content:center}
 .m3-scene .m3-game{gap:14px}
