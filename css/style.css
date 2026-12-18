@@ -240,8 +240,11 @@ textarea:focus,.input:focus,select:focus,.field input:focus{outline:2px solid va
 .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 
 /* ---------- 遊戲頁 ---------- */
-.play-head{display:flex;align-items:center;justify-content:space-between;margin:26px 0 14px;gap:12px;flex-wrap:wrap}
-.play-head h2{margin:0;color:var(--primary)}
+.play-crumb{display:flex;align-items:center;gap:6px;margin:16px 0 10px;font-size:14px;color:var(--muted)}
+.play-crumb a{color:var(--primary);font-weight:800;text-decoration:none;padding:2px 2px}
+.play-crumb a:hover{text-decoration:underline}
+.play-crumb b{color:var(--text);font-weight:800}
+.play-crumb .sep{opacity:.5}
 .stage{background:var(--surface);border:1.5px solid var(--line);border-radius:20px;padding:24px;min-height:460px;display:flex;flex-direction:column;align-items:center;gap:16px;box-shadow:var(--shadow)}
 .hud{font-weight:700;color:var(--muted);word-spacing:4px}
 .hud b{color:var(--primary)}
@@ -459,3 +462,24 @@ canvas{max-width:100%;border-radius:14px;border:1.5px solid var(--line)}
 .m3-pb .ic img{width:40px;height:40px;display:block}
 .m3-tool .ic img{width:30px;height:30px;display:block}
 @media (max-width:600px){.m3-logo{height:42px}.m3-pb .ic img{width:34px;height:34px}.m3-tool .ic img{width:24px;height:24px}}
+
+/* 甜心消消樂：地圖頁側欄（窄螢幕排在地圖上方；電腦版變成左邊一欄） */
+.m3-side{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
+.m3-title{margin:0;flex:1 1 auto;order:1;color:var(--primary);white-space:nowrap}
+.m3-ctrl{order:2;display:flex;gap:8px}
+.m3-side .m3-total{order:3;white-space:nowrap}
+.m3-side .m3-note{order:4;width:100%;margin:0}
+@media (max-width:600px){.m3-title{flex:1 0 100%}.m3-ctrl{margin-left:auto;gap:6px}}
+@media (min-width:1000px){
+  .m3.m3-wide{max-width:1140px}
+  .m3-wide .m3-map{display:grid;grid-template-columns:236px minmax(0,1fr);gap:28px;max-height:none;overflow:visible;padding:4px}
+  .m3-wide .m3-side{flex-direction:column;align-items:flex-start;flex-wrap:nowrap;gap:16px;position:sticky;top:16px;align-self:start;margin:0;padding-top:4px}
+  .m3-wide .m3-title{flex:none}
+  .m3-wide .m3-logo{height:auto;width:224px}
+  .m3-wide .m3-side .m3-note{order:2}
+  .m3-wide .m3-side .m3-total{order:3;font-size:22px;padding:8px 22px}
+  .m3-wide .m3-ctrl{order:4;flex-direction:column;align-items:flex-start;gap:12px;margin-top:6px}
+  .m3-wide .m3-snd{padding:9px 20px;font-size:15px;min-width:132px;justify-content:center}
+  .m3-wide .m3-snd .tx{font-size:15px}
+  .m3-wide .m3-chapters{max-height:calc(100vh - 150px);min-height:560px;overflow-y:auto;padding-right:8px;scroll-behavior:smooth}
+}

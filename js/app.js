@@ -284,8 +284,8 @@ const pages = {
   play(id) {
     const g = Games[id];
     if (!g) return pages.notfound();
-    view().innerHTML = `<div class="play-head"><h2>${g.icon} ${esc(g.name)}</h2>
-      <a class="btn ghost small" href="#/games">‹ 返回遊戲大廳</a></div>
+    // 上方只留一行小字導覽；遊戲自己有標題圖的（ownTitle）就不再重複顯示遊戲名稱
+    view().innerHTML = `<nav class="play-crumb"><a href="#/games">‹ 遊戲大廳</a>${g.ownTitle ? '' : `<span class="sep">／</span><b>${g.icon} ${esc(g.name)}</b>`}</nav>
       <div class="stage" id="stage"></div>`;
     const stage = $('#stage');
     let stop = null;

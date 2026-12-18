@@ -228,8 +228,13 @@
       const total = Object.values(P.stars).reduce((a, b) => a + b, 0);
       const maxOpen = isAdmin() ? 100 : Math.min(100, P.max);
       setStageBg(null);
-      let html = `<div class="m3-maphead"><h2>${art('logo_title') ? `<img class="m3-logo" src="${artURL(ART_FILES.logo_title)}" alt="甜心消消樂">` : '🍬 甜心消消樂'}</h2><div class="m3-headr">${soundBtn()}<div class="m3-total"><span class="m3-star on"></span>${total} / 300</div></div></div>`;
-      if (isAdmin()) html += `<p class="m3-note">管理員帳號：所有關卡已解鎖</p>`;
+      // 側欄：標題、說明、星星數、開關（電腦版在左邊一欄，窄螢幕排在地圖上方）
+      let html = `<aside class="m3-side">
+        <h2 class="m3-title">${art('logo_title') ? `<img class="m3-logo" src="${artURL(ART_FILES.logo_title)}" alt="甜心消消樂">` : '🍬 甜心消消樂'}</h2>
+        ${isAdmin() ? '<p class="m3-note">管理員帳號：所有關卡已解鎖</p>' : ''}
+        <div class="m3-total"><span class="m3-star on"></span>${total} / 300</div>
+        <div class="m3-ctrl">${soundBtn()}</div>
+      </aside><div class="m3-chapters">`;
       for (let ch = 0; ch < 5; ch++) {
         html += `<div class="m3-chapter m3-ch${ch + 1}" style="background-image:url(${artURL(`map/map_bg_ch${ch + 1}.jpg`)})"><div class="m3-chname">第 ${ch + 1} 章・${CHAPTERS[ch]}<span>${ch * 20 + 1}–${ch * 20 + 20} 關</span></div><div class="m3-path">`;
         for (let k = 0; k < 20; k++) {
@@ -240,7 +245,9 @@
         }
         html += `</div></div>`;
       }
+      html += `</div>`;
       root.innerHTML = `<div class="m3-map">${html}</div>`;
+      root.classList.add('m3-wide');
       bindSound(root);
       root.querySelectorAll('.m3-node:not(.locked)').forEach(b => b.onclick = () => { sfx('click'); showIntro(+b.dataset.n); });
       requestAnimationFrame(drawPaths);
@@ -314,6 +321,7 @@
     }
 
     function createGame(n, pre = []) {
+      root.classList.remove('m3-wide');            // 遊戲畫面維持原本寬度，只有地圖頁用左右兩欄
       const L = Match3Levels[n - 1];
       const eng = new Match3(L);
       eng.continues = 0;
@@ -825,7 +833,7 @@
   }
 
   Games.candy = {
-    id: 'candy', name: '甜心消消樂', icon: '🍬', tags: ['new', 'hot'], cover: 'assets/candy/brand/cover_candy.jpg',
+    id: 'candy', name: '甜心消消樂', icon: '🍬', tags: ['new', 'hot'], cover: 'assets/candy/brand/cover_candy.jpg', ownTitle: true,
     bg: 'linear-gradient(135deg,#ff7ab6,#ffb21e)',
     desc: '100 關三消冒險，收集星星換平台點數！',
     rule: '交換相鄰糖果，湊成 3 個以上同色就能消除。4 連做出條紋糖果、L/T 形做出包裝糖果、5 連做出彩虹糖，特殊糖果互換還有組合技。每關目標不同（分數、果凍、食材、訂單），在步數內完成就過關。首次過關 +20 點，每多一顆星 +10 點。',
