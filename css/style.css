@@ -407,8 +407,10 @@ canvas{max-width:100%;border-radius:14px;border:1.5px solid var(--line)}
 .m3-lv{color:#b8452b;-webkit-text-stroke:0}
 .m3-box{border-style:solid;border-width:12px;border-image:url(../assets/candy/ui/ui_moves_box.png) 48 fill / 12px stretch;background:rgba(255,250,240,.82) padding-box;border-radius:18px;padding:0 4px}
 .m3-goals{border-image-source:url(../assets/candy/ui/ui_goal_box.png)}
-.m3-bar{height:20px;border-radius:0;background:none;border-style:solid;border-width:0 10px;border-image:url(../assets/candy/ui/ui_score_bar.png) 0 48 fill / 0 10px stretch;margin-top:8px}
-.m3-fill{position:absolute;left:0;top:4px;bottom:4px;height:auto;border-radius:6px;background:url(../assets/candy/ui/ui_score_fill.png) left/100% 100% no-repeat,linear-gradient(90deg,#ffb21e,#f38200)}
+/* 框圖左右切片各 10px，實際內緣只占 3px。填色與星星共用內槽座標。 */
+.m3-bar{height:20px;border-radius:0;background:none;border:solid transparent;border-width:0 3px;margin-top:8px}
+.m3-bar::before{content:"";position:absolute;inset:0 -3px;pointer-events:none;border-image:url(../assets/candy/ui/ui_score_bar.png) 0 48 fill / 0 10px stretch}
+.m3-fill{position:absolute;left:0;top:5px;bottom:5px;height:auto;border-radius:5px;background:url(../assets/candy/ui/ui_score_fill.png) left/100% 100% no-repeat,linear-gradient(90deg,#ffb21e,#f38200)}
 .m3-bar i.m3-star{top:-9px;width:22px;height:22px;font-size:0}
 .m3-gi img{width:28px;height:28px}
 .m3-boardwrap{border-style:solid;border-width:22px;border-image:url(../assets/candy/board/board_frame.png) 64 / 22px stretch;border-radius:0;padding:4px;
